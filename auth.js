@@ -35,6 +35,56 @@ const usuarios = {
     }
 };
 
+// Usuarios adicionales creados desde el panel administrativo.
+// Se guardan en Firestore (configuracion/usuarios) con copia local en localStorage.
+const CLAVE_USUARIOS_EXTRA = 'usuariosExtra';
+
+function obtenerUsuariosExtra() {
+    try {
+        return JSON.parse(localStorage.getItem(CLAVE_USUARIOS_EXTRA) || '{}');
+    } catch (e) {
+        return {};
+    }
+}
+
+function aplicarUsuariosExtra(extra) {
+    Object.keys(extra).forEach(clave => {
+        if (!usuarios[clave] || usuarios[clave].extra) {
+            usuarios[clave] = Object.assign({ pagina: 'reportes-misiones.html', extra: true }, extra[clave], { extra: true });
+        }
+    });
+}
+
+function poblarSelectorUsuarios() {
+    const select = document.getElementById('usuario');
+    if (!select) return;
+    const actual = select.value;
+    select.innerHTML = '<option value="">Selecciona tu cuenta</option>';
+    Object.keys(usuarios).forEach(clave => {
+        const opt = document.createElement('option');
+        opt.value = clave;
+        opt.textContent = usuarios[clave].nombre;
+        select.appendChild(opt);
+    });
+    select.value = actual;
+}
+
+aplicarUsuariosExtra(obtenerUsuariosExtra());
+poblarSelectorUsuarios();
+
+// Refrescar desde Firebase para ver usuarios creados en otros dispositivos
+if (document.getElementById('loginForm')) {
+    import('./firebase-config.js')
+        .then(m => m.obtenerUsuariosFirebase())
+        .then(extra => {
+            if (!extra) return;
+            localStorage.setItem(CLAVE_USUARIOS_EXTRA, JSON.stringify(extra));
+            aplicarUsuariosExtra(extra);
+            poblarSelectorUsuarios();
+        })
+        .catch(err => console.warn('No se pudieron cargar usuarios de Firebase:', err));
+}
+
 // Manejar el envío del formulario
 const loginForm = document.getElementById('loginForm');
 if (loginForm) loginForm.addEventListener('submit', function(e) {
@@ -56,7 +106,7 @@ if (loginForm) loginForm.addEventListener('submit', function(e) {
     // Validar contraseña
     const usuario = usuarios[usuarioSeleccionado];
     
-    if (passwordIngresado === usuario.password) {
+    if (usuario && passwordIngresado === usuario.password) {
         // Login exitoso
         // Guardar información de sesión
         sessionStorage.setItem('usuarioActivo', usuarioSeleccionado);

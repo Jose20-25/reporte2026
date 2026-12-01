@@ -186,6 +186,23 @@
                 <div id="adminFiliales" class="admin-filiales-grid" aria-live="polite"></div>
             </div>
 
+            <!-- Usuarios y contraseñas -->
+            <div class="section">
+                <div class="filial-section-heading">
+                    <div>
+                        <h3 class="section-title">🔐 Usuarios y contraseñas</h3>
+                        <p>Crea cuentas de acceso para líderes o administradores.</p>
+                    </div>
+                    <button class="btn-add-filial" type="button" onclick="abrirEditorUsuario()">＋ Agregar usuario</button>
+                </div>
+                <div class="recent-activity">
+                    <table class="activity-table">
+                        <thead><tr><th>Usuario</th><th>Nombre</th><th>Rol</th><th>Grupo</th><th>Acciones</th></tr></thead>
+                        <tbody id="tablaUsuarios"></tbody>
+                    </table>
+                </div>
+            </div>
+
             <!-- Acciones rápidas -->
             <div class="section">
                 <h3 class="section-title">🚀 Acciones Rápidas</h3>
@@ -371,13 +388,40 @@
         </form>
     </dialog>
 
+    <dialog id="userEditorDialog" class="admin-editor-dialog">
+        <form id="userEditorForm" onsubmit="guardarUsuario(event)">
+            <p class="editor-kicker">ACCESO AL SISTEMA</p>
+            <h2>Agregar usuario</h2>
+            <label for="userNameInput">Nombre completo</label>
+            <input id="userNameInput" type="text" maxlength="70" required>
+            <label for="userLoginInput">Nombre de usuario (minúsculas, números o _)</label>
+            <input id="userLoginInput" type="text" maxlength="40" pattern="[a-z0-9_]+" placeholder="ej: juan_perez" required>
+            <label for="userPasswordInput">Contraseña</label>
+            <input id="userPasswordInput" type="text" minlength="4" maxlength="60" autocomplete="off" required>
+            <label for="userRoleInput">Rol</label>
+            <select id="userRoleInput" onchange="document.getElementById('userGroupInput').disabled = this.value === 'administrador'">
+                <option value="lider">Líder de grupo</option>
+                <option value="administrador">Administrador</option>
+            </select>
+            <label for="userGroupInput">Grupo asignado</label>
+            <select id="userGroupInput"></select>
+            <p id="userEditorStatus" class="editor-status" role="status"></p>
+            <div class="editor-actions">
+                <button type="button" class="editor-cancel" onclick="cerrarEditor('userEditorDialog')">Cancelar</button>
+                <button type="submit" class="editor-save">Guardar usuario</button>
+            </div>
+        </form>
+    </dialog>
+
     <script type="module">
         // Importar funciones de Firebase
-        import { obtenerReportesFirebase, eliminarTodosLosReportesFirebase } from './firebase-config.js';
+        import { obtenerReportesFirebase, eliminarTodosLosReportesFirebase, guardarUsuariosFirebase, obtenerUsuariosFirebase } from './firebase-config.js';
         
         // Variable global para almacenar reportes
         window.reportesGlobales = [];
         window.eliminarTodosLosReportesFirebase = eliminarTodosLosReportesFirebase;
+        window.guardarUsuariosFirebase = guardarUsuariosFirebase;
+        window.obtenerUsuariosFirebase = obtenerUsuariosFirebase;
         
         // Función para cargar reportes desde Firebase
         async function cargarReportesDesdeFirebase() {
@@ -1929,8 +1973,106 @@
         }
 
         function configuracion() {
-            alert('⚙️ CONFIGURACIÓN\n\nPróximamente podrás:\n• Gestionar usuarios\n• Configurar permisos\n• Personalizar el sistema\n• Ajustar notificaciones');
+            document.getElementById('tablaUsuarios').scrollIntoView({ behavior: 'smooth' });
         }
+
+        // ===== Gestión de usuarios =====
+        function renderUsuarios() {
+            const extra = obtenerUsuariosExtra();
+            const tbody = document.getElementById('tablaUsuarios');
+            tbody.innerHTML = '';
+            Object.keys(usuarios).forEach(clave => {
+                const u = usuarios[clave];
+                const tr = document.createElement('tr');
+                [clave, u.nombre, u.rol, u.grupo || '—'].forEach(texto => {
+                    const td = document.createElement('td');
+                    td.textContent = texto;
+                    tr.appendChild(td);
+                });
+                const acc = document.createElement('td');
+                if (extra[clave]) {
+                    const b = document.createElement('button');
+                    b.className = 'report-reset';
+                    b.textContent = 'Eliminar';
+                    b.onclick = () => eliminarUsuario(clave);
+                    acc.appendChild(b);
+                } else {
+                    acc.textContent = 'Predefinido';
+                }
+                tr.appendChild(acc);
+                tbody.appendChild(tr);
+            });
+        }
+
+        async function persistirUsuarios(extra, sincronizar = true) {
+            localStorage.setItem(CLAVE_USUARIOS_EXTRA, JSON.stringify(extra));
+            Object.keys(usuarios).forEach(k => { if (usuarios[k].extra) delete usuarios[k]; });
+            aplicarUsuariosExtra(extra);
+            renderUsuarios();
+            if (!sincronizar) return;
+            try {
+                await window.guardarUsuariosFirebase(extra);
+            } catch (e) {
+                alert('Se guardó solo en este dispositivo; no se pudo sincronizar con Firebase.');
+            }
+        }
+
+        function abrirEditorUsuario() {
+            document.getElementById('userEditorForm').reset();
+            const grupos = configuracionMisionera.grupos || {};
+            const select = document.getElementById('userGroupInput');
+            select.innerHTML = '';
+            Object.keys(grupos).forEach(id => {
+                const opt = document.createElement('option');
+                opt.value = id;
+                opt.textContent = `${grupos[id].nombre} - ${grupos[id].mision}`;
+                select.appendChild(opt);
+            });
+            select.disabled = false;
+            document.getElementById('userEditorStatus').textContent = '';
+            document.getElementById('userEditorDialog').showModal();
+        }
+
+        async function guardarUsuario(event) {
+            event.preventDefault();
+            const clave = document.getElementById('userLoginInput').value.trim().toLowerCase();
+            if (usuarios[clave]) {
+                document.getElementById('userEditorStatus').textContent = 'Ese nombre de usuario ya existe.';
+                return;
+            }
+            const rol = document.getElementById('userRoleInput').value;
+            const grupoId = document.getElementById('userGroupInput').value;
+            const nuevo = {
+                password: document.getElementById('userPasswordInput').value,
+                rol,
+                nombre: document.getElementById('userNameInput').value.trim(),
+                pagina: rol === 'administrador' ? 'dashboard-admin.html' : 'reportes-misiones.html',
+                grupoAsignado: rol === 'administrador' ? null : grupoId
+            };
+            if (rol !== 'administrador') {
+                const g = configuracionMisionera.grupos[grupoId];
+                nuevo.grupo = g ? `${g.mision} - ${g.nombre}` : '';
+            }
+            const extra = obtenerUsuariosExtra();
+            extra[clave] = nuevo;
+            cerrarEditor('userEditorDialog');
+            await persistirUsuarios(extra);
+        }
+
+        async function eliminarUsuario(clave) {
+            if (!confirm(`¿Eliminar al usuario "${clave}"?`)) return;
+            const extra = obtenerUsuariosExtra();
+            delete extra[clave];
+            await persistirUsuarios(extra);
+        }
+
+        renderUsuarios();
+        (async () => {
+            try {
+                const extra = await window.obtenerUsuariosFirebase();
+                if (extra) await persistirUsuarios(extra, false);
+            } catch (e) { console.warn(e); }
+        })();
 
         // Función para sincronizar datos manualmente
         async function sincronizarDatosManual() {

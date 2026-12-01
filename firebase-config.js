@@ -77,6 +77,15 @@ async function guardarConfiguracionGruposFirebase(configuracion) {
     await setDoc(doc(db, "configuracion", "grupos"), configuracion);
 }
 
+async function obtenerUsuariosFirebase() {
+    const snapshot = await getDoc(doc(db, "configuracion", "usuarios"));
+    return snapshot.exists() ? (snapshot.data().lista || {}) : null;
+}
+
+async function guardarUsuariosFirebase(lista) {
+    await setDoc(doc(db, "configuracion", "usuarios"), { lista });
+}
+
 // Exportar funciones
 export { 
     db, 
@@ -85,5 +94,7 @@ export {
     eliminarReporteFirebase,
     eliminarTodosLosReportesFirebase,
     obtenerConfiguracionGruposFirebase,
-    guardarConfiguracionGruposFirebase
+    guardarConfiguracionGruposFirebase,
+    obtenerUsuariosFirebase,
+    guardarUsuariosFirebase
 };
