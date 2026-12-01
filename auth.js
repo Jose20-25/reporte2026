@@ -15,7 +15,7 @@ const usuarios = {
         nombre: 'Pastor Denis',
         pagina: 'reportes-misiones.html',
         grupo: 'Iglesia Central - Grupo N°1',
-        grupoAsignado: 'N°1'
+        grupoAsignado: 'sauce'
     },
     pastor_cesar: {
         password: 'cesar2027',
@@ -23,7 +23,7 @@ const usuarios = {
         nombre: 'Pastor Cesar',
         pagina: 'reportes-misiones.html',
         grupo: 'Iglesia Central - Grupo N°2',
-        grupoAsignado: 'N°2'
+        grupoAsignado: 'pital'
     },
     damaris_mayora: {
         password: 'damaris2027',
@@ -31,7 +31,7 @@ const usuarios = {
         nombre: 'Damaris Mayora',
         pagina: 'reportes-misiones.html',
         grupo: 'Iglesia Central - Grupo N°3',
-        grupoAsignado: 'N°3'
+        grupoAsignado: 'tekera'
     }
 };
 
