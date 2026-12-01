@@ -890,15 +890,15 @@
                 
                 filasHTML += `
                     <tr>
-                        <td style="padding: 6px 4px; border: 1px solid #ddd;">
+                        <td style="padding: 6px 4px; border: 1px solid #e3ebe5;">
                             <strong>${integrante.icono} ${integrante.nombre}</strong>
                             ${integrante.esLider ? '<span class="badge-lider">LÍDER</span>' : ''}
                         </td>
-                        <td style="padding: 6px 4px; text-align: center; border: 1px solid #ddd; background: #d4edda; color: #155724; font-weight: bold; font-size: 11px;">${asistio}</td>
-                        <td style="padding: 6px 4px; text-align: center; border: 1px solid #ddd; background: #f8d7da; color: #721c24; font-weight: bold; font-size: 11px;">${noAsistio}</td>
-                        <td style="padding: 6px 4px; text-align: center; border: 1px solid #ddd; background: #fff3cd; color: #856404; font-weight: bold; font-size: 11px;">${permiso}</td>
-                        <td style="padding: 6px 4px; text-align: center; border: 1px solid #ddd; font-weight: bold; font-size: 11px;">${totalReportes}</td>
-                        <td style="padding: 6px 4px; text-align: center; border: 1px solid #ddd; font-weight: bold; color: ${porcentaje >= 80 ? '#28a745' : porcentaje >= 50 ? '#ffc107' : '#dc3545'}; font-size: 11px;">${porcentaje}%</td>
+                        <td style="padding: 6px 4px; text-align: center; border: 1px solid #e3ebe5; background: #e6f3ec; color: #1d5946; font-weight: bold; font-size: 11px;">${asistio}</td>
+                        <td style="padding: 6px 4px; text-align: center; border: 1px solid #e3ebe5; background: #f8d7da; color: #721c24; font-weight: bold; font-size: 11px;">${noAsistio}</td>
+                        <td style="padding: 6px 4px; text-align: center; border: 1px solid #e3ebe5; background: #fff3cd; color: #856404; font-weight: bold; font-size: 11px;">${permiso}</td>
+                        <td style="padding: 6px 4px; text-align: center; border: 1px solid #e3ebe5; font-weight: bold; font-size: 11px;">${totalReportes}</td>
+                        <td style="padding: 6px 4px; text-align: center; border: 1px solid #e3ebe5; font-weight: bold; color: ${porcentaje >= 80 ? '#1d7a4d' : porcentaje >= 50 ? '#b7791f' : '#c0392b'}; font-size: 11px;">${porcentaje}%</td>
                     </tr>
                 `;
             });
@@ -922,7 +922,9 @@
                             box-sizing: border-box;
                         }
                         body {
-                            font-family: Arial, sans-serif;
+                            font-family: 'Segoe UI', Arial, sans-serif;
+                            -webkit-print-color-adjust: exact;
+                            print-color-adjust: exact;
                             padding: 15px;
                             color: #333;
                             font-size: 11px;
@@ -930,16 +932,16 @@
                         .header {
                             text-align: center;
                             margin-bottom: 20px;
-                            border-bottom: 3px solid #667eea;
+                            border-bottom: 3px solid #26745f;
                             padding-bottom: 12px;
                         }
                         .header h1 {
-                            color: #667eea;
+                            color: #26745f;
                             margin: 3px 0;
                             font-size: 18px;
                         }
                         .header h2 {
-                            color: #764ba2;
+                            color: #26745f;
                             margin: 3px 0;
                             font-size: 14px;
                         }
@@ -958,12 +960,12 @@
                             font-size: 10px;
                         }
                         th {
-                            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+                            background: #173b36;
                             color: white;
                             padding: 8px 4px;
                             text-align: center;
                             font-size: 10px;
-                            border: 1px solid #5a67d8;
+                            border: 1px solid #173b36;
                         }
                         th:first-child {
                             text-align: left;
@@ -980,21 +982,21 @@
                         }
                         td {
                             padding: 6px 4px;
-                            border: 1px solid #ddd;
+                            border: 1px solid #e3ebe5;
                             font-size: 10px;
                         }
                         td:first-child {
                             font-size: 9px;
                         }
                         tr:nth-child(even) {
-                            background-color: #f9f9f9;
+                            background-color: #f6f8f6;
                         }
                         .badge-lider {
                             font-size: 7px;
-                            background: #667eea;
+                            background: #26745f;
                             color: white;
                             padding: 1px 4px;
-                            border-radius: 2px;
+                            border-radius: 8px;
                             margin-left: 4px;
                             display: inline-block;
                         }
@@ -1048,8 +1050,8 @@
                     </div>
                     
                     <div style="text-align: center; margin-top: 15px;">
-                        <button onclick="window.print()" style="padding: 10px 20px; background: #667eea; color: white; border: none; border-radius: 6px; cursor: pointer; font-size: 12px; font-weight: bold;">🖨️ Imprimir</button>
-                        <button onclick="window.close()" style="padding: 10px 20px; background: #6c757d; color: white; border: none; border-radius: 6px; cursor: pointer; font-size: 12px; font-weight: bold; margin-left: 8px;">✖️ Cerrar</button>
+                        <button onclick="window.print()" style="padding: 10px 20px; background: #26745f; color: white; border: none; border-radius: 6px; cursor: pointer; font-size: 12px; font-weight: bold;">🖨️ Imprimir</button>
+                        <button onclick="window.close()" style="padding: 10px 20px; background: #687873; color: white; border: none; border-radius: 6px; cursor: pointer; font-size: 12px; font-weight: bold; margin-left: 8px;">✖️ Cerrar</button>
                     </div>
                 </body>
                 </html>
@@ -1549,7 +1551,9 @@
         
         body {
             font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            color: #2c3e50;
+            color: #243b32;
+            -webkit-print-color-adjust: exact;
+            print-color-adjust: exact;
             line-height: 1.6;
             background: white;
         }
@@ -1568,7 +1572,7 @@
             justify-content: center;
             align-items: center;
             text-align: center;
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            background: #173b36;
             color: white;
             padding: 40px;
         }
@@ -1603,7 +1607,7 @@
         
         /* Header de páginas internas */
         .page-header {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            background: #173b36;
             color: white;
             padding: 20px;
             margin-bottom: 30px;
@@ -1622,15 +1626,15 @@
         
         /* Resumen ejecutivo */
         .executive-summary {
-            background: #f8f9fa;
-            border-left: 5px solid #667eea;
+            background: #f6f8f6;
+            border-left: 4px solid #26745f;
             padding: 25px;
             margin-bottom: 30px;
-            border-radius: 5px;
+            border-radius: 10px;
         }
         
         .executive-summary h3 {
-            color: #667eea;
+            color: #26745f;
             font-size: 20px;
             margin-bottom: 15px;
         }
@@ -1648,13 +1652,13 @@
             border-radius: 8px;
             box-shadow: 0 2px 8px rgba(0,0,0,0.1);
             text-align: center;
-            border-top: 3px solid #667eea;
+            border-top: 3px solid #26745f;
         }
         
         .stat-box .number {
             font-size: 36px;
             font-weight: 700;
-            color: #667eea;
+            color: #26745f;
             display: block;
             margin: 10px 0;
         }
@@ -1695,7 +1699,7 @@
         .group-box .count {
             font-size: 28px;
             font-weight: 700;
-            color: #667eea;
+            color: #26745f;
             margin: 10px 0;
         }
         
@@ -1718,7 +1722,7 @@
         }
         
         thead {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            background: #173b36;
             color: white;
         }
         
@@ -1747,30 +1751,32 @@
         
         /* Sección de detalles */
         .section-title {
-            background: #2c3e50;
-            color: white;
-            padding: 15px 20px;
+            background: #eef4f0;
+            color: #173b36;
+            padding: 12px 18px;
             margin: 30px 0 20px 0;
-            font-size: 18px;
-            font-weight: 600;
-            border-radius: 5px;
+            font-size: 16px;
+            font-weight: 700;
+            border-left: 4px solid #26745f;
+            border-radius: 8px;
         }
         
         .reporte-card {
             background: white;
-            border: 1px solid #e9ecef;
-            border-radius: 10px;
+            border: 1px solid #dfe8e2;
+            border-radius: 14px;
             padding: 25px;
             margin-bottom: 25px;
-            box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+            box-shadow: 0 4px 14px rgba(27,58,45,.06);
+            overflow: hidden;
         }
         
         .reporte-header {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            background: #173b36;
             color: white;
             padding: 15px 20px;
             margin: -25px -25px 20px -25px;
-            border-radius: 10px 10px 0 0;
+            border-radius: 0;
         }
         
         .reporte-header h4 {
@@ -1796,7 +1802,7 @@
         .info-group label {
             display: block;
             font-weight: 600;
-            color: #7f8c8d;
+            color: #6b7d75;
             font-size: 11px;
             text-transform: uppercase;
             letter-spacing: 0.5px;
@@ -1892,7 +1898,7 @@
                 </div>
                 <div class="info-group">
                     <label>📊 Total Asistentes</label>
-                    <div class="value" style="font-weight: 700; color: #667eea;">${reporte.total || 0} (${reporte.adultos || 0} adultos, ${reporte.ninos || 0} niños)</div>
+                    <div class="value" style="font-weight: 700; color: #26745f;">${reporte.total || 0} (${reporte.adultos || 0} adultos, ${reporte.ninos || 0} niños)</div>
                 </div>
                 <div class="info-group full-width">
                     <label>✅ Actividad Realizada</label>
