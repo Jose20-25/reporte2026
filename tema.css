@@ -1,0 +1,165 @@
+/* Tema visual unificado (verde, moderno y limpio).
+   Se carga después de styles.css. Login y panel admin ya usan esta paleta;
+   aquí se extiende al resto de páginas y se pulen formularios y tablas. */
+
+:root {
+    --t-ink: #173b36;
+    --t-accent: #26745f;
+    --t-accent-dark: #1d5946;
+    --t-muted: #687873;
+    --t-line: #e3ebe5;
+    --t-bg: #f1f5f2;
+    --t-soft: #f6f8f6;
+    --t-radius: 16px;
+    --t-shadow: 0 5px 18px rgba(27, 58, 45, .06);
+}
+
+/* ---------- Páginas internas (misiones, reportes de grupo) ---------- */
+body:not(.login-page):not(.admin-page) {
+    align-items: flex-start;
+    padding: 28px 22px 48px;
+    background: var(--t-bg);
+    color: #243b32;
+}
+
+body:not(.login-page):not(.admin-page) .dashboard { max-width: 1280px; padding: 0; }
+
+body:not(.login-page):not(.admin-page) .header {
+    padding: 20px 28px;
+    border: 1px solid var(--t-line);
+    border-radius: 18px;
+    box-shadow: 0 8px 24px rgba(26, 60, 47, .07);
+}
+
+body:not(.login-page):not(.admin-page) .header h1 {
+    color: var(--t-ink);
+    font-size: clamp(21px, 3vw, 28px);
+    letter-spacing: -.03em;
+}
+
+body:not(.login-page):not(.admin-page) .header-subtitle,
+body:not(.login-page):not(.admin-page) .user-name { color: var(--t-muted); }
+
+body:not(.login-page):not(.admin-page) .btn-logout {
+    border: 1px solid #dce5df;
+    border-radius: 10px;
+    background: #f4f7f5;
+    color: #34463f;
+}
+body:not(.login-page):not(.admin-page) .btn-logout:hover { background: #e9f0eb; transform: none; }
+
+body:not(.login-page):not(.admin-page) .content {
+    padding: clamp(18px, 3vw, 34px);
+    border: 1px solid var(--t-line);
+    border-radius: 20px;
+    box-shadow: var(--t-shadow);
+}
+
+/* Selector de misiones */
+.mission-intro {
+    border: 1px solid var(--t-line);
+    background: linear-gradient(115deg, #173b36 0%, #26745f 65%, #579477 100%);
+}
+.mission-intro h2 { color: #fff; font-size: clamp(24px, 4vw, 32px); letter-spacing: -.03em; }
+.mission-intro p { color: rgba(255, 255, 255, .88); font-size: 16px; }
+
+.mission-card {
+    border: 1px solid var(--t-line);
+    border-radius: var(--t-radius);
+    box-shadow: var(--t-shadow);
+}
+.mission-card:hover {
+    transform: translateY(-4px);
+    border-color: #98b8a6;
+    box-shadow: 0 14px 30px rgba(27, 58, 45, .12);
+}
+.mission-logo { border: 1px solid var(--t-line); background: var(--t-soft); }
+.mission-card:hover .mission-logo { transform: none; border-color: #98b8a6; }
+.mission-card.sauce .mission-logo,
+.mission-card.pital .mission-logo,
+.mission-card.tekera .mission-logo { background: var(--t-soft); }
+.mission-card h3 { color: var(--t-ink); font-size: 21px; letter-spacing: -.02em; }
+.mission-card p { color: var(--t-muted); font-size: 15px; }
+
+.btn-view-reports {
+    border-radius: 10px;
+    background: var(--t-ink);
+    font-size: 14px;
+    letter-spacing: .01em;
+    text-transform: none;
+}
+.btn-view-reports:hover { transform: none; background: #20584b; box-shadow: 0 8px 18px rgba(23, 59, 54, .2); }
+
+/* Encabezado de grupo, secciones y tarjetas */
+body:not(.login-page):not(.admin-page) .section { border-radius: 18px; }
+body:not(.login-page):not(.admin-page) .section-title { color: var(--t-ink); letter-spacing: -.02em; }
+.group-info h2, .leader-info h3 { color: var(--t-ink); }
+.auxiliar-card, .auxiliar-mini-card { border-radius: 12px; border: 1px solid var(--t-line); }
+.auxiliar-card:hover, .auxiliar-mini-card:hover { transform: translateY(-2px); }
+
+/* Botones de acción */
+.btn-action, .btn-guardar, .btn-small {
+    border-radius: 10px;
+    font-weight: 650;
+}
+.btn-action, .btn-guardar { background: var(--t-accent-dark); color: #fff; border: 0; }
+.btn-action:hover, .btn-guardar:hover { background: #174635; transform: none; box-shadow: 0 8px 18px rgba(23, 59, 54, .2); }
+.btn-action.secondary, .btn-cancelar, .btn-back {
+    border: 1px solid #dce5df;
+    border-radius: 10px;
+    background: #f4f7f5;
+    color: #34463f;
+}
+.btn-action.secondary:hover, .btn-cancelar:hover, .btn-back:hover { background: #e9f0eb; }
+
+/* Tablas */
+.reports-table-container, .tabla-asistencia-wrapper { border: 1px solid var(--t-line); border-radius: 12px; }
+.reports-table thead, .tabla-asistencia thead { background: #f2f6f3; color: #52635b; }
+.reports-table th, .tabla-asistencia th { font-size: 11px; letter-spacing: .04em; }
+.reports-table tbody tr:hover:not(.no-data), .tabla-asistencia tbody tr:hover { background: #f1f7f3; }
+
+/* Formularios */
+.formulario-reporte, .seccion-formulario { border-radius: 14px; }
+.form-field input, .form-field select, .form-field textarea {
+    border: 1px solid #d8e3dc;
+    border-radius: 10px;
+    background: #fbfdfb;
+}
+.form-field input:focus, .form-field select:focus, .form-field textarea:focus {
+    outline: 3px solid rgba(57, 130, 104, .14);
+    border-color: #398268;
+}
+
+/* ---------- Panel admin: usuarios y diálogos ---------- */
+.admin-editor-dialog select {
+    width: 100%;
+    padding: 11px 12px;
+    border: 1px solid #d8e3dc;
+    border-radius: 10px;
+    background: #fbfdfb;
+    color: #243b32;
+    font: inherit;
+}
+.admin-editor-dialog select:focus { border-color: #398268; outline: 3px solid rgba(57, 130, 104, .14); }
+.admin-editor-dialog select:disabled { background: #f0f3f1; color: #8a9792; }
+.admin-editor-dialog input[type="text"][readonly] { background: #f0f3f1; color: #6b7a74; }
+
+#tablaUsuarios td { vertical-align: middle; }
+#tablaUsuarios td:last-child { display: flex; flex-wrap: wrap; gap: 6px; }
+#tablaUsuarios .report-reset { min-height: 34px; padding: 5px 12px; font-size: 13px; }
+#tablaUsuarios .report-reset:last-child:not(:only-child) { color: #a8321f; border-color: #efd2cc; background: #fdf5f3; }
+#tablaUsuarios .report-reset:last-child:not(:only-child):hover { background: #fae7e3; }
+
+/* Foco accesible y scroll suave en todo el sistema */
+:focus-visible { outline: 3px solid #75b99f; outline-offset: 2px; }
+html { scroll-behavior: smooth; }
+
+@media (max-width: 768px) {
+    body:not(.login-page):not(.admin-page) { padding: 12px 10px 28px; }
+    body:not(.login-page):not(.admin-page) .header { padding: 16px; }
+    body:not(.login-page):not(.admin-page) .content { padding: 16px 12px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+}
