@@ -1533,14 +1533,17 @@
     <meta charset="UTF-8">
     <title>Informe de Actividades Misioneras - ${fecha}</title>
     <style>
+        @page {
+            margin: 14mm 14mm 16mm;
+            size: A4;
+        }
         @media print {
-            @page { 
-                margin: 15mm;
-                size: A4;
-            }
             body { margin: 0; }
             .page-break { page-break-before: always; }
-            .no-break { page-break-inside: avoid; }
+            .no-break { page-break-inside: avoid; break-inside: avoid; }
+            .reporte-card { box-shadow: none; }
+            .section-title, .reporte-header { break-after: avoid; }
+            .footer { margin-top: 24px; }
         }
         
         * {
@@ -1641,9 +1644,9 @@
         
         .stats-grid {
             display: grid;
-            grid-template-columns: repeat(2, 1fr);
-            gap: 20px;
-            margin-top: 20px;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 12px;
+            margin-top: 16px;
         }
         
         .stat-box {
@@ -1656,7 +1659,7 @@
         }
         
         .stat-box .number {
-            font-size: 36px;
+            font-size: 26px;
             font-weight: 700;
             color: #26745f;
             display: block;
@@ -1665,9 +1668,9 @@
         
         .stat-box .label {
             color: #7f8c8d;
-            font-size: 14px;
+            font-size: 10px;
             text-transform: uppercase;
-            letter-spacing: 1px;
+            letter-spacing: .6px;
         }
         
         /* Gráficos por grupo */
@@ -1675,20 +1678,20 @@
             display: grid;
             grid-template-columns: repeat(3, 1fr);
             gap: 15px;
-            margin: 30px 0;
+            margin: 18px 0 0;
         }
         
         .group-box {
             background: white;
             border: 2px solid #e9ecef;
             border-radius: 10px;
-            padding: 20px;
+            padding: 12px;
             text-align: center;
         }
         
-        .group-box.sauce { border-top: 4px solid #11998e; }
-        .group-box.pital { border-top: 4px solid #ee0979; }
-        .group-box.tekera { border-top: 4px solid #4facfe; }
+        .group-box.sauce { border-top: 4px solid #26745f; }
+        .group-box.pital { border-top: 4px solid #579477; }
+        .group-box.tekera { border-top: 4px solid #98c4ad; }
         
         .group-box h4 {
             font-size: 16px;
@@ -1860,17 +1863,39 @@
         }
         
         .footer p {
-            margin: 5px 0;
+            margin: 3px 0;
         }
+        .info-group .value { white-space: pre-wrap; }
+        .toolbar { position: sticky; top: 0; display: flex; gap: 8px; justify-content: flex-end; padding: 10px 0; background: #fff; }
+        .toolbar button { padding: 9px 16px; border: 0; border-radius: 8px; background: #1d5946; color: #fff; font-weight: 600; cursor: pointer; }
+        .toolbar button.sec { background: #eef2ef; color: #34463f; }
+        @media print { .toolbar { display: none; } }
     </style>
 </head>
 <body>
     <div class="document">
+        <div class="toolbar"><button onclick="window.print()">🖨️ Imprimir / Guardar PDF</button><button class="sec" onclick="window.close()">Cerrar</button></div>
         <div class="page-header">
             <h2>📊 Informe de Actividades Misioneras</h2>
             <p>Fecha de Generación: ${fecha} | Total de Reportes: ${reportes.length}</p>
         </div>
         
+        ${reportes.length > 1 ? `
+        <div class="executive-summary no-break">
+            <h3>Resumen general</h3>
+            <div class="stats-grid">
+                <div class="stat-box"><span class="number">${reportes.length}</span><span class="label">Reportes</span></div>
+                <div class="stat-box"><span class="number">${totalAsistentes}</span><span class="label">Asistentes</span></div>
+                <div class="stat-box"><span class="number">${totalAdultos} / ${totalNinos}</span><span class="label">Adultos / Niños</span></div>
+                <div class="stat-box"><span class="number">${promedio}</span><span class="label">Promedio por evento</span></div>
+            </div>
+            <div class="groups-summary">
+                <div class="group-box sauce"><h4>🌿 El Sauce</h4><div class="count">${reportesSauce.length}</div><div class="sublabel">reportes</div></div>
+                <div class="group-box pital"><h4>⛰️ El Pital</h4><div class="count">${reportesPital.length}</div><div class="sublabel">reportes</div></div>
+                <div class="group-box tekera"><h4>🌄 La Tekera</h4><div class="count">${reportesTekera.length}</div><div class="sublabel">reportes</div></div>
+            </div>
+        </div>` : ''}
+
         <div class="section-title">📝 Información Detallada de Cada Reporte</div>
 `;
             
@@ -1954,7 +1979,7 @@
         <div class="footer">
             <p><strong>Sistema de Gestión de Reportes Misioneros</strong></p>
             <p>Generado automáticamente el ${fecha} a las ${hora}</p>
-            <p>Total de páginas: ${Math.ceil(reportes.length / 3) + 3} | Total de reportes: ${reportes.length}</p>
+            <p>Total de reportes: ${reportes.length}</p>
         </div>
     </div>
 </body>
@@ -1970,11 +1995,9 @@
             
             alert('✅ Informe PDF Profesional Generado!\n\n' +
                   '📄 Contenido del informe:\n' +
-                  '• Portada corporativa\n' +
-                  '• Resumen ejecutivo con estadísticas\n' +
-                  '• Análisis por grupo\n' +
-                  '• Tabla consolidada\n' +
-                  '• Detalles completos de cada reporte\n\n' +
+                  '• Resumen general con estadísticas\n' +
+                  '• Reportes por grupo\n' +
+                  '• Detalle completo de cada reporte\n\n' +
                   '💡 En la ventana de impresión:\n' +
                   '• Selecciona "Guardar como PDF"\n' +
                   '• O imprime directamente');
