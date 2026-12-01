@@ -10,28 +10,28 @@ const usuarios = {
         grupoAsignado: null
     },
     pastor_denis: {
-        password: 'denis2026',
+        password: 'denis2027',
         rol: 'lider',
         nombre: 'Pastor Denis',
         pagina: 'reportes-misiones.html',
-        grupo: 'El Sauce - Grupo N°1',
-        grupoAsignado: 'sauce'
+        grupo: 'Iglesia Central - Grupo N°1',
+        grupoAsignado: 'N°1'
     },
     pastor_cesar: {
-        password: 'cesar2026',
+        password: 'cesar2027',
         rol: 'lider',
         nombre: 'Pastor Cesar',
         pagina: 'reportes-misiones.html',
-        grupo: 'El Pital - Grupo N°2',
-        grupoAsignado: 'pital'
+        grupo: 'Iglesia Central - Grupo N°2',
+        grupoAsignado: 'N°2'
     },
     damaris_mayora: {
-        password: 'damaris2026',
+        password: 'damaris2027',
         rol: 'lider',
         nombre: 'Damaris Mayora',
         pagina: 'reportes-misiones.html',
-        grupo: 'La Tekera - Grupo N°3',
-        grupoAsignado: 'tekera'
+        grupo: 'Iglesia Central - Grupo N°3',
+        grupoAsignado: 'N°3'
     }
 };
 

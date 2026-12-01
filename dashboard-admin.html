@@ -391,7 +391,8 @@
     <dialog id="userEditorDialog" class="admin-editor-dialog">
         <form id="userEditorForm" onsubmit="guardarUsuario(event)">
             <p class="editor-kicker">ACCESO AL SISTEMA</p>
-            <h2>Agregar usuario</h2>
+            <h2 id="userEditorTitle">Agregar usuario</h2>
+            <input id="editingUserKey" type="hidden">
             <label for="userNameInput">Nombre completo</label>
             <input id="userNameInput" type="text" maxlength="70" required>
             <label for="userLoginInput">Nombre de usuario (minúsculas, números o _)</label>
@@ -1993,9 +1994,14 @@
                 if (extra[clave]) {
                     const b = document.createElement('button');
                     b.className = 'report-reset';
-                    b.textContent = 'Eliminar';
-                    b.onclick = () => eliminarUsuario(clave);
+                    b.textContent = 'Editar';
+                    b.onclick = () => abrirEditorUsuario(clave);
                     acc.appendChild(b);
+                    const d = document.createElement('button');
+                    d.className = 'report-reset';
+                    d.textContent = 'Eliminar';
+                    d.onclick = () => eliminarUsuario(clave);
+                    acc.appendChild(d);
                 } else {
                     acc.textContent = 'Predefinido';
                 }
@@ -2017,7 +2023,7 @@
             }
         }
 
-        function abrirEditorUsuario() {
+        function abrirEditorUsuario(clave = '') {
             document.getElementById('userEditorForm').reset();
             const grupos = configuracionMisionera.grupos || {};
             const select = document.getElementById('userGroupInput');
@@ -2029,6 +2035,18 @@
                 select.appendChild(opt);
             });
             select.disabled = false;
+            const u = clave ? obtenerUsuariosExtra()[clave] : null;
+            document.getElementById('editingUserKey').value = u ? clave : '';
+            document.getElementById('userEditorTitle').textContent = u ? 'Editar usuario' : 'Agregar usuario';
+            document.getElementById('userLoginInput').readOnly = !!u;
+            if (u) {
+                document.getElementById('userNameInput').value = u.nombre;
+                document.getElementById('userLoginInput').value = clave;
+                document.getElementById('userPasswordInput').value = u.password;
+                document.getElementById('userRoleInput').value = u.rol;
+                if (u.grupoAsignado) select.value = u.grupoAsignado;
+                select.disabled = u.rol === 'administrador';
+            }
             document.getElementById('userEditorStatus').textContent = '';
             document.getElementById('userEditorDialog').showModal();
         }
@@ -2036,7 +2054,8 @@
         async function guardarUsuario(event) {
             event.preventDefault();
             const clave = document.getElementById('userLoginInput').value.trim().toLowerCase();
-            if (usuarios[clave]) {
+            const editando = document.getElementById('editingUserKey').value;
+            if (usuarios[clave] && clave !== editando) {
                 document.getElementById('userEditorStatus').textContent = 'Ese nombre de usuario ya existe.';
                 return;
             }
