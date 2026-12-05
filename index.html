@@ -79,8 +79,9 @@
         try {
             api = await obtenerApi();
             api.onAuth(p => { if (p) location.replace(destino(p)); });
-            const [cuentas, iniciado] = await Promise.all([api.cuentasPublicas().catch(() => []), api.sistemaIniciado().catch(() => true)]);
-            if (!iniciado) $('#primerUso').classList.remove('oculto');
+            const [cuentas, iniciado] = await Promise.all([api.cuentasPublicas().catch(() => []), api.sistemaIniciado().catch(() => null)]);
+            if (iniciado !== true) $('#primerUso').classList.remove('oculto');
+            if (iniciado === null) $('#primerUso').innerHTML = 'No se pudo leer la base de datos. Revisa que Firestore esté creado y, si es la primera vez, <a href="configurar.html">haz la configuración inicial</a>.';
             if (cuentas.length) {
                 sel.innerHTML = '<option value="">Selecciona tu cuenta</option>';
                 cuentas.forEach(c => sel.add(new Option(c.nombre, c.usuario)));
@@ -106,7 +107,7 @@
                 localStorage.setItem('ultimoUsuario', usuario);
                 location.replace(destino(p));
             } catch (ex) {
-                err.textContent = mensajeError(ex);
+                err.textContent = mensajeError(ex) + (!$('#primerUso').classList.contains('oculto') ? ' Si es la primera vez, primero haz la configuración inicial.' : '');
                 $('#password').select();
                 b.disabled = false; b.textContent = 'Entrar';
             }
