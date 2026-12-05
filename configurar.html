@@ -96,7 +96,9 @@
                 location.replace('admin.html');
             } catch (ex) {
                 console.error(ex);
-                err.textContent = mensajeError(ex);
+                err.textContent = ['auth/invalid-credential', 'auth/wrong-password'].includes(ex.code)
+                    ? 'Una de estas cuentas ya existe en Firebase con otra contraseña. Bórrala en la consola de Firebase (Authentication → Users) y vuelve a intentar.'
+                    : mensajeError(ex);
                 $('#progreso').textContent = '';
                 b.disabled = false;
             }

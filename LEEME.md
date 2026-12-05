@@ -50,6 +50,21 @@ Hazlos en este orden y sin dejar pasar mucho tiempo entre el paso 2 y el paso 4.
 Abre `index.html?demo=1`. Usa los mismos usuarios y contraseñas de la tabla de arriba.
 Los datos de prueba se guardan solo en ese navegador. Para salir del modo demo abre `index.html?demo=0`.
 
+## Qué incluye cada reporte
+
+- Filial, fecha, tipo de actividad, predicador, tema y cita bíblica
+- Asistencia (adultos y niños) y ofrenda recolectada
+- Personas nuevas y decisiones de fe (primera vez, aceptó a Cristo, reconciliación, quiere bautizarse) con teléfono para seguimiento
+- Asistencia del equipo, actividad realizada, próxima visita (fecha y actividad), visitas a hermanos y observaciones
+- Peticiones de oración, que pasan a la **lista de oración** del grupo y del administrador
+- Hasta 3 fotos (se reducen solas)
+
+El encargado puede **corregir** su reporte durante 24 horas, mientras no esté revisado. El administrador marca cada
+reporte como **revisado** y puede dejar un comentario que el grupo ve.
+
+En el panel: gráficas por mes, agenda de próximas visitas, avisos (reportes sin revisar, grupos sin reportar, filiales
+sin visita), **informe mensual** en PDF comparado con el mes anterior, PDF consolidado y **Excel** con varias hojas.
+
 ## Seguridad
 
 - Las contraseñas ya no están en el código. Las maneja Firebase Authentication.

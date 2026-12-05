@@ -20,6 +20,7 @@
         <nav class="pestanas" role="tablist" aria-label="Secciones del panel">
             <button role="tab" data-tab="resumen" aria-selected="true">Resumen</button>
             <button role="tab" data-tab="reportes" aria-selected="false">Reportes</button>
+            <button role="tab" data-tab="oracion" aria-selected="false" id="tabOracion">Oración</button>
             <button role="tab" data-tab="asistencia" aria-selected="false">Asistencia del equipo</button>
             <button role="tab" data-tab="grupos" aria-selected="false">Grupos</button>
             <button role="tab" data-tab="filiales" aria-selected="false">Filiales</button>
@@ -34,8 +35,21 @@
             <div id="alertas"></div>
             <div class="cifras" id="cifrasRes"></div>
             <div class="dos-col">
-                <div class="panel"><h2>Personas alcanzadas por mes</h2><p class="muted pequeno" style="margin-top:4px">Suma de asistentes en las filiales, últimos 6 meses.</p><div id="graficaMes"></div></div>
-                <div class="panel"><h2>Visitas por filial</h2><p class="muted pequeno" style="margin:4px 0 18px">Número de reportes en cada filial.</p><div id="graficaFilial" class="barras-h"></div></div>
+                <div class="panel">
+                    <div class="cab-seccion" style="margin-bottom:4px"><div><h2>Personas alcanzadas por mes</h2><p class="pequeno">Adultos y niños en las filiales.</p></div>
+                        <label class="campo"><span class="sr">Periodo</span><select id="rangoMeses"><option value="6">Últimos 6 meses</option><option value="12">Últimos 12 meses</option></select></label></div>
+                    <div id="graficaMes"></div>
+                    <div class="leyenda"><span><i style="background:var(--pino-2)"></i>Adultos</span><span><i style="background:var(--maiz)"></i>Niños</span></div>
+                </div>
+                <div class="panel"><h2>Próximas visitas</h2><p class="muted pequeno" style="margin:4px 0 14px">Según la fecha que cada grupo dejó programada. En rojo, las que ya pasaron sin reporte.</p><div id="agenda" class="agenda"></div></div>
+            </div>
+            <div class="dos-col">
+                <div class="panel">
+                    <h2>Personas nuevas y decisiones por mes</h2><p class="muted pequeno" style="margin-top:4px">Primera vez y decisiones de fe (aceptaron a Cristo, reconciliaciones, bautismo).</p>
+                    <div id="graficaDecisiones"></div>
+                    <div class="leyenda"><span><i style="background:var(--pino-3)"></i>Primera vez</span><span><i style="background:var(--pino)"></i>Decisiones de fe</span></div>
+                </div>
+                <div class="panel"><h2>Crecimiento por filial</h2><p class="muted pequeno" style="margin:4px 0 18px">Asistentes este mes comparado con el mes anterior.</p><div id="graficaFilial" class="barras-h"></div></div>
             </div>
             <div class="panel" style="margin-top:18px">
                 <div class="cab-seccion"><div><h2>Últimos reportes</h2></div><button class="btn btn-sec btn-chico" data-ir="reportes">Ver todos</button></div>
@@ -45,11 +59,17 @@
 
         <!-- Reportes -->
         <section id="tab-reportes" class="panel oculto">
-            <div class="cab-seccion"><div><h1>Reportes</h1><p>Busca, revisa y descarga los reportes de todos los grupos.</p></div></div>
-            <div class="filtros">
-                <label class="campo buscar"><span>Buscar</span><input id="fBuscar" type="search" placeholder="Líder, filial, actividad, nombre…"></label>
+            <div class="cab-seccion"><div><h1>Reportes</h1><p>Busca, revisa y descarga los reportes de todos los grupos.</p></div>
+                <div class="selector-mes">
+                    <label class="campo"><span>Informe del mes</span><select id="mesInforme"></select></label>
+                    <button class="btn btn-maiz" id="expMensual" type="button">Descargar informe mensual</button>
+                </div>
+            </div>
+            <div class="filtros" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr))">
+                <label class="campo buscar" style="grid-column:auto"><span>Buscar</span><input id="fBuscar" type="search" placeholder="Líder, filial, persona…"></label>
                 <label class="campo"><span>Grupo</span><select id="fGrupo"><option value="">Todos</option></select></label>
                 <label class="campo"><span>Filial</span><select id="fFilial"><option value="">Todas</option></select></label>
+                <label class="campo"><span>Estado</span><select id="fEstado"><option value="">Todos</option><option value="sin">Sin revisar</option><option value="rev">Revisados</option></select></label>
                 <label class="campo"><span>Desde</span><input id="fDesde" type="date"></label>
                 <label class="campo"><span>Hasta</span><input id="fHasta" type="date"></label>
             </div>
@@ -57,17 +77,28 @@
                 <p id="fConteo" class="muted" aria-live="polite"></p>
                 <div style="display:flex;gap:8px;flex-wrap:wrap">
                     <button class="btn btn-sec btn-chico" id="fLimpiar" type="button">Limpiar filtros</button>
-                    <button class="btn btn-sec btn-chico" id="expCsv" type="button">Excel (CSV)</button>
+                    <button class="btn btn-sec btn-chico" id="expExcel" type="button">Excel</button>
                     <button class="btn btn-sec btn-chico" id="expPdfCompleto" type="button">PDF con cada informe</button>
                     <button class="btn btn-pri btn-chico" id="expPdf" type="button">PDF consolidado</button>
                 </div>
             </div>
             <div class="tabla-wrap">
                 <table class="tabla">
-                    <thead><tr><th>Fecha</th><th>Grupo</th><th>Filial</th><th>Actividad</th><th class="num">Adultos</th><th class="num">Niños</th><th class="num">Total</th><th class="num">Equipo</th><th class="acciones"><span class="sr">Acciones</span></th></tr></thead>
+                    <thead><tr><th>Fecha</th><th>Grupo</th><th>Filial</th><th>Actividad</th><th class="num">Asistentes</th><th class="num">Nuevos</th><th class="num">Ofrenda</th><th class="num">Equipo</th><th>Estado</th><th class="acciones"><span class="sr">Acciones</span></th></tr></thead>
                     <tbody id="tablaRep"></tbody>
                 </table>
             </div>
+        </section>
+
+        <!-- Oración -->
+        <section id="tab-oracion" class="panel oculto">
+            <div class="cab-seccion"><div><h1>Lista de oración</h1><p>Hermanos enfermos y peticiones que registran los grupos en sus reportes.</p></div>
+                <div class="selector-mes">
+                    <label class="campo"><span>Filial</span><select id="oFilial"><option value="">Todas</option></select></label>
+                    <label class="campo"><span>Mostrar</span><select id="oEstado"><option value="activa">Pendientes</option><option value="visitado">Visitados</option><option value="respondida">Contestadas</option><option value="">Todas</option></select></label>
+                </div>
+            </div>
+            <div id="listaOracion" class="lista-oracion"></div>
         </section>
 
         <!-- Asistencia del equipo -->
@@ -126,8 +157,8 @@
     </main>
 
     <script type="module">
-        import { exigirSesion, normalizarReporte, ordenarReportes, gruposOrdenados, esc, $, $$, fmtFecha, nombreMes, toast, abrirModal, confirmar, mensajeError, marcarConexion, registrarSW, ESTADOS } from './app.js';
-        import { pdfReporte, pdfConsolidado, csv, enviarWhatsApp, asistenciaEquipo, conteo } from './informes.js';
+        import { exigirSesion, normalizarReporte, ordenarReportes, gruposOrdenados, esc, $, $$, fmtFecha, nombreMes, hoyISO, toast, abrirModal, confirmar, mensajeError, marcarConexion, registrarSW, ESTADOS, contarPersonas, ESTADOS_ORACION, fmtDinero } from './app.js';
+        import { pdfReporte, pdfConsolidado, pdfMensual, excel, enviarWhatsApp, asistenciaEquipo, conteo, detalleHTML, cargarFotosEn, cifrasDe } from './informes.js';
         marcarConexion(); registrarSW();
 
         const { api, perfil } = await exigirSesion(['administrador']);
@@ -139,7 +170,7 @@
         api.borrarDatosAntiguos();
 
         // ---------------- Pestañas
-        const TABS = ['resumen', 'reportes', 'asistencia', 'grupos', 'filiales', 'usuarios', 'ajustes'];
+        const TABS = ['resumen', 'reportes', 'oracion', 'asistencia', 'grupos', 'filiales', 'usuarios', 'ajustes'];
         function irA(tab) {
             if (!TABS.includes(tab)) tab = 'resumen';
             $$('[data-tab]').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === tab));
@@ -160,7 +191,7 @@
             pintarTodo();
         }, ex => { console.error(ex); $('#cargando').textContent = mensajeError(ex); });
 
-        function pintarTodo() { pintarResumen(); pintarTabla(); pintarAsistencia(); pintarGrupos(); pintarFiliales(); pintarAjustes(); llenarSelects(); }
+        function pintarTodo() { llenarSelects(); pintarResumen(); pintarTabla(); pintarAsistencia(); pintarGrupos(); pintarFiliales(); pintarAjustes(); pintarOracion(); }
 
         // Completa reportes antiguos con grupoId/filialId/equipo para que las reglas de seguridad funcionen.
         async function migrar(lista) {
@@ -185,79 +216,118 @@
             for (let i = n - 1; i >= 0; i--) { const x = new Date(d.getFullYear(), d.getMonth() - i, 1); out.push(`${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}`); }
             return out;
         }
+        const delMes = ym => reportes.filter(r => r.fecha.startsWith(ym));
+        function barrasApiladas(meses, series) {
+            const totales = meses.map((m, i) => series.reduce((s, x) => s + x.vals[i], 0));
+            const max = Math.max(1, ...totales);
+            return `<div class="barras-v" role="img" aria-label="${meses.map((m, i) => `${nombreMes(m)}: ${series.map(x => x.nombre + ' ' + x.vals[i]).join(', ')}`).join('; ')}">
+                ${meses.map((m, i) => `<div class="col"><span>${totales[i]}</span><div class="pila" style="height:${Math.round(100 * totales[i] / max)}%">${series.map(x => `<i style="background:${x.color};height:${totales[i] ? 100 * x.vals[i] / totales[i] : 0}%"></i>`).join('')}</div></div>`).join('')}</div>
+                <div class="ejes">${meses.map(m => `<span>${esc(nombreMes(m).split(' ')[0])}</span>`).join('')}</div>`;
+        }
         function pintarResumen() {
-            const mesActual = ultimosMeses(1)[0];
-            const delMes = reportes.filter(r => r.fecha.startsWith(mesActual));
-            const total = reportes.reduce((s, r) => s + r.total, 0);
+            const meses = ultimosMeses(Number($('#rangoMeses').value));
+            const mesActual = meses[meses.length - 1], mesPrevio = ultimosMeses(2)[0];
+            const A = cifrasDe(delMes(mesActual));
+            const sinRevisar = reportes.filter(r => !r.revision).length;
             const pend = reportes.filter(r => r.pendiente).length;
             $('#saludoSub').textContent = `${config.ajustes.nombreIglesia} · ${reportes.length} reportes en total` + (pend ? ` · ${pend} enviándose` : '');
             $('#tIglesia').textContent = config.ajustes.nombreIglesia;
             $('#cifrasRes').innerHTML = `
-                <div class="cifra-c"><b>${delMes.length}</b><span>Reportes este mes</span></div>
-                <div class="cifra-c destacada"><b>${delMes.reduce((s, r) => s + r.total, 0)}</b><span>Personas alcanzadas en ${esc(nombreMes(mesActual, true))}</span></div>
-                <div class="cifra-c"><b>${total}</b><span>Personas alcanzadas en total</span></div>
-                <div class="cifra-c"><b>${reportes.length ? Math.round(total / reportes.length) : 0}</b><span>Promedio por visita</span></div>`;
+                <div class="cifra-c"><b>${A.n}</b><span>Visitas en ${esc(nombreMes(mesActual, true))}</span></div>
+                <div class="cifra-c destacada"><b>${A.total}</b><span>Personas alcanzadas este mes</span></div>
+                <div class="cifra-c"><b>${A.nuevos}</b><span>Personas nuevas este mes</span></div>
+                <div class="cifra-c"><b>${A.decisiones}</b><span>Decisiones de fe este mes</span></div>`;
 
-            // Filiales sin visita en 30 días
             const hace30 = new Date(Date.now() - 30 * 864e5).toISOString().slice(0, 10);
             const olvidadas = config.filiales.filter(f => f.activa !== false && !reportes.some(r => r.filialId === f.id && r.fecha >= hace30));
-            $('#alertas').innerHTML = olvidadas.length ? `<div class="panel" style="margin-bottom:18px;background:var(--maiz-suave);box-shadow:none">
-                <b>Sin visitas en los últimos 30 días:</b> ${olvidadas.map(f => esc(f.mision)).join(', ')}.</div>` : '';
+            const sinReportar = gruposOrdenados(config).filter(g => !delMes(mesActual).some(r => r.grupoId === g.id));
+            const avisos = [];
+            if (sinRevisar) avisos.push(`<b>${sinRevisar} reporte${sinRevisar === 1 ? '' : 's'} sin revisar.</b> <button class="btn-enlace" data-ver-sin-revisar>Revisarlos</button>`);
+            if (sinReportar.length) avisos.push(`<b>Sin reportes este mes:</b> ${sinReportar.map(g => esc(`${g.nombre} (${g.lider})`)).join(', ')}.`);
+            if (olvidadas.length) avisos.push(`<b>Sin visitas en los últimos 30 días:</b> ${olvidadas.map(f => esc(f.mision)).join(', ')}.`);
+            $('#alertas').innerHTML = avisos.length ? `<div class="panel rejilla" style="margin-bottom:18px;background:var(--maiz-suave);box-shadow:none;gap:6px">${avisos.map(a => `<p>${a}</p>`).join('')}</div>` : '';
 
-            const meses = ultimosMeses(6);
-            const vals = meses.map(m => reportes.filter(r => r.fecha.startsWith(m)).reduce((s, r) => s + r.total, 0));
-            const max = Math.max(1, ...vals);
-            $('#graficaMes').innerHTML = `<div class="barras-v" role="img" aria-label="${meses.map((m, i) => nombreMes(m) + ': ' + vals[i]).join(', ')}">
-                ${vals.map(v => `<div class="col"><span>${v}</span><i style="height:${Math.round(100 * v / max)}%"></i></div>`).join('')}</div>
-                <div class="ejes">${meses.map(m => `<span>${esc(nombreMes(m).split(' ')[0])}</span>`).join('')}</div>`;
+            $('#graficaMes').innerHTML = barrasApiladas(meses, [
+                { nombre: 'Adultos', color: 'var(--pino-2)', vals: meses.map(m => delMes(m).reduce((s, r) => s + r.adultos, 0)) },
+                { nombre: 'Niños', color: 'var(--maiz)', vals: meses.map(m => delMes(m).reduce((s, r) => s + r.ninos, 0)) }
+            ]);
+            $('#graficaDecisiones').innerHTML = barrasApiladas(meses, [
+                { nombre: 'Primera vez', color: 'var(--pino-3)', vals: meses.map(m => cifrasDe(delMes(m)).nuevos) },
+                { nombre: 'Decisiones', color: 'var(--pino)', vals: meses.map(m => cifrasDe(delMes(m)).decisiones) }
+            ]);
 
-            const porF = config.filiales.map(f => ({ f, n: reportes.filter(r => r.filialId === f.id).length }));
-            const maxF = Math.max(1, ...porF.map(x => x.n));
-            $('#graficaFilial').innerHTML = porF.map(({ f, n }) => `<div class="barra-h"><span>${esc(f.mision)}</span><div class="pista"><i style="width:${Math.round(100 * n / maxF)}%"></i></div><b>${n}</b></div>`).join('');
+            const porF = config.filiales.map(f => ({ f, a: delMes(mesActual).filter(r => r.filialId === f.id).reduce((s, r) => s + r.total, 0), b: delMes(mesPrevio).filter(r => r.filialId === f.id).reduce((s, r) => s + r.total, 0) }));
+            const maxF = Math.max(1, ...porF.map(x => Math.max(x.a, x.b)));
+            $('#graficaFilial').innerHTML = porF.map(({ f, a, b }) => `<div class="barra-h" title="${esc(nombreMes(mesPrevio))}: ${b}"><span>${esc(f.mision)}</span><div class="pista"><i style="width:${Math.round(100 * a / maxF)}%"></i></div><b>${a} ${a > b ? '<span style="color:var(--si)">▲</span>' : a < b ? '<span style="color:var(--no)">▼</span>' : ''}</b></div>`).join('')
+                + `<p class="muted pequeno">Mes anterior: ${porF.map(x => `${esc(x.f.mision)} ${x.b}`).join(' · ')}</p>`;
+
+            // Agenda: la próxima visita más reciente programada por cada grupo y filial
+            const hoy = hoyISO(), hace14 = new Date(Date.now() - 14 * 864e5).toISOString().slice(0, 10);
+            const vistos = new Set();
+            const agenda = reportes.filter(r => r.proximaFecha).filter(r => { const k = r.grupoId + r.filialId; if (vistos.has(k)) return false; vistos.add(k); return true; })
+                .filter(r => r.proximaFecha >= hace14 && !reportes.some(x => x.grupoId === r.grupoId && x.filialId === r.filialId && x.fecha >= r.proximaFecha))
+                .sort((a, b) => a.proximaFecha.localeCompare(b.proximaFecha)).slice(0, 8);
+            $('#agenda').innerHTML = agenda.map(r => `<div class="agenda-item${r.proximaFecha < hoy ? ' vencida' : ''}">
+                <div class="dia"><b>${Number(r.proximaFecha.slice(8, 10))}</b><small>${esc(fmtFecha(r.proximaFecha).split(' ')[1])}</small></div>
+                <div><b>${esc(r.mision)}</b> · ${esc(config.grupos[r.grupoId]?.nombre || r.grupo)}<div class="muted pequeno">${esc(r.actividadProgramada || 'Sin detalle')}${r.proximaFecha < hoy ? ' · pasó sin reporte' : ''}</div></div></div>`).join('')
+                || '<div class="vacio"><b>No hay visitas programadas</b>Los grupos programan la próxima visita al llenar su reporte.</div>';
 
             $('#ultimos').innerHTML = reportes.slice(0, 5).map(tarjetaRep).join('') || '<div class="vacio"><b>Aún no hay reportes</b>Cuando los grupos envíen reportes aparecerán aquí.</div>';
         }
+        $('#rangoMeses').addEventListener('change', pintarResumen);
+        document.addEventListener('click', e => { if (e.target.closest('[data-ver-sin-revisar]')) { $('#fEstado').value = 'sin'; pintarTabla(); irA('reportes'); } });
+        const chipEstado = r => r.pendiente ? '<span class="chip pend">Enviándose</span>' : r.revision ? '<span class="chip si">Revisado</span>' : '<span class="chip">Sin revisar</span>';
         const tarjetaRep = r => {
             const dd = Number(r.fecha.slice(8, 10));
             return `<button class="rep" data-id="${esc(r.id)}" type="button"><div class="dia"><b>${dd}</b><small>${esc(fmtFecha(r.fecha).split(' ')[1])}</small></div>
-                <div><h4>${esc(r.mision)}</h4><div class="sub">${esc(nombreGrupo(r.grupoId) || r.grupo)} · ${esc(r.lider)} · ${esc(r.tipo)}</div>${r.pendiente ? '<span class="chip pend">Enviándose</span>' : ''}</div>
+                <div><h4>${esc(r.mision)}</h4><div class="sub">${esc(nombreGrupo(r.grupoId) || r.grupo)} · ${esc(r.lider)} · ${esc(r.tipo)}</div><div class="chips-rep">${chipEstado(r)}${r.personas.length ? `<span class="chip">${r.personas.length} nuevos</span>` : ''}</div></div>
                 <div class="cifra"><b>${r.total}</b><small>asistentes</small></div></button>`;
         };
         $('#ultimos').addEventListener('click', e => { const b = e.target.closest('.rep'); if (b) verDetalle(b.dataset.id); });
 
         // ---------------- Reportes (tabla + filtros)
         function llenarSelects() {
-            const fg = $('#fGrupo'), ff = $('#fFilial'), vg = fg.value, vf = ff.value;
-            fg.length = 1; ff.length = 1;
+            const fg = $('#fGrupo'), ff = $('#fFilial'), of = $('#oFilial'), vg = fg.value, vf = ff.value, vo = of.value;
+            fg.length = 1; ff.length = 1; of.length = 1;
             gruposOrdenados(config).forEach(g => fg.add(new Option(`${g.nombre} · ${g.lider}`, g.id)));
-            config.filiales.forEach(f => ff.add(new Option(f.mision, f.id)));
-            fg.value = vg; ff.value = vf;
+            config.filiales.forEach(f => { ff.add(new Option(f.mision, f.id)); of.add(new Option(f.mision, f.id)); });
+            fg.value = vg; ff.value = vf; of.value = vo;
+            const mi = $('#mesInforme'), vm = mi.value;
+            const meses = [...new Set([ultimosMeses(1)[0], ...reportes.map(r => r.fecha.slice(0, 7))])].sort().reverse();
+            mi.innerHTML = meses.map(m => `<option value="${m}">${esc(nombreMes(m, true))}</option>`).join('');
+            mi.value = meses.includes(vm) ? vm : (delMes(meses[0]).length || !meses[1] ? meses[0] : meses[1]);
         }
         function filtrados() {
-            const q = $('#fBuscar').value.trim().toLowerCase(), g = $('#fGrupo').value, f = $('#fFilial').value, desde = $('#fDesde').value, hasta = $('#fHasta').value;
+            const q = $('#fBuscar').value.trim().toLowerCase(), g = $('#fGrupo').value, f = $('#fFilial').value, est = $('#fEstado').value, desde = $('#fDesde').value, hasta = $('#fHasta').value;
             return reportes.filter(r => (!g || r.grupoId === g) && (!f || r.filialId === f) && (!desde || r.fecha >= desde) && (!hasta || r.fecha <= hasta)
-                && (!q || [r.fecha, fmtFecha(r.fecha), r.grupo, r.lider, r.mision, r.tipo, r.observaciones, r.actividadRealizada, r.visitasRealizadas, r.hermanosEnfermos, ...r.equipo.map(m => m.nombre)].join(' ').toLowerCase().includes(q)));
+                && (!est || (est === 'rev') === !!r.revision)
+                && (!q || [r.fecha, fmtFecha(r.fecha), r.grupo, r.lider, r.mision, r.tipo, r.predicador, r.tema, r.cita, r.observaciones, r.actividadRealizada, r.visitasRealizadas, r.hermanosEnfermos, ...r.equipo.map(m => m.nombre), ...r.personas.map(p => p.nombre)].join(' ').toLowerCase().includes(q)));
         }
         function pintarTabla() {
             const lista = filtrados();
-            const total = lista.reduce((s, r) => s + r.total, 0);
-            $('#fConteo').textContent = `${lista.length} reporte${lista.length === 1 ? '' : 's'} · ${total} asistentes`;
+            const A = cifrasDe(lista);
+            $('#fConteo').textContent = `${lista.length} reporte${lista.length === 1 ? '' : 's'} · ${A.total} asistentes · ${A.nuevos} nuevos · ${A.decisiones} decisiones · ${fmtDinero(A.ofrenda)} en ofrendas`;
             $('#tablaRep').innerHTML = lista.map(r => {
                 const c = conteo(r.equipo);
                 return `<tr data-id="${esc(r.id)}" style="cursor:pointer">
-                    <td>${esc(fmtFecha(r.fecha))}${r.pendiente ? ' <span class="chip pend">enviándose</span>' : ''}</td>
+                    <td>${esc(fmtFecha(r.fecha))}</td>
                     <td>${esc(nombreGrupo(r.grupoId) || r.grupo)}<div class="muted pequeno">${esc(r.lider)}</div></td>
                     <td>${esc(r.mision)}</td><td>${esc(r.tipo)}</td>
-                    <td class="num">${r.adultos}</td><td class="num">${r.ninos}</td><td class="num"><b>${r.total}</b></td>
-                    <td class="num">${c.asistio}/${r.equipo.length}</td>
+                    <td class="num"><b>${r.total}</b></td><td class="num">${r.personas.length}</td><td class="num">${esc(fmtDinero(r.ofrenda))}</td>
+                    <td class="num">${c.asistio}/${r.equipo.length}</td><td>${chipEstado(r)}</td>
                     <td class="acciones"><button class="btn btn-sec btn-chico" data-pdf="${esc(r.id)}">PDF</button></td></tr>`;
-            }).join('') || '<tr><td colspan="9"><div class="vacio"><b>No hay reportes con estos filtros</b>Prueba con otras fechas o limpia los filtros.</div></td></tr>';
+            }).join('') || '<tr><td colspan="10"><div class="vacio"><b>No hay reportes con estos filtros</b>Prueba con otras fechas o limpia los filtros.</div></td></tr>';
         }
-        ['fBuscar', 'fGrupo', 'fFilial', 'fDesde', 'fHasta'].forEach(id => $('#' + id).addEventListener('input', pintarTabla));
-        $('#fLimpiar').addEventListener('click', () => { ['fBuscar', 'fGrupo', 'fFilial', 'fDesde', 'fHasta'].forEach(id => $('#' + id).value = ''); pintarTabla(); });
-        $('#tablaRep').addEventListener('click', e => {
+        ['fBuscar', 'fGrupo', 'fFilial', 'fEstado', 'fDesde', 'fHasta'].forEach(id => $('#' + id).addEventListener('input', pintarTabla));
+        $('#fLimpiar').addEventListener('click', () => { ['fBuscar', 'fGrupo', 'fFilial', 'fEstado', 'fDesde', 'fHasta'].forEach(id => $('#' + id).value = ''); pintarTabla(); });
+        $('#tablaRep').addEventListener('click', async e => {
             const pdf = e.target.closest('[data-pdf]');
-            if (pdf) { e.stopPropagation(); pdfReporte(reportes.find(r => r.id === pdf.dataset.pdf), config); return; }
+            if (pdf) {
+                e.stopPropagation();
+                const r = reportes.find(x => x.id === pdf.dataset.pdf);
+                pdfReporte(r, config, r.numFotos ? await api.obtenerFotos(r.id).catch(() => []) : []);
+                return;
+            }
             const tr = e.target.closest('tr[data-id]'); if (tr) verDetalle(tr.dataset.id);
         });
         const textoPeriodo = () => {
@@ -270,34 +340,75 @@
         const sinDatos = l => { if (!l.length) { toast('No hay reportes con estos filtros.', 'aviso'); return true; } };
         $('#expPdf').addEventListener('click', () => { const l = filtrados(); if (!sinDatos(l)) pdfConsolidado(l, config, textoPeriodo()); });
         $('#expPdfCompleto').addEventListener('click', () => { const l = filtrados(); if (!sinDatos(l)) pdfConsolidado(l, config, textoPeriodo(), true); });
-        $('#expCsv').addEventListener('click', () => { const l = filtrados(); if (!sinDatos(l)) csv(l, `reportes-misioneros-${new Date().toISOString().slice(0, 10)}.csv`); });
+        $('#expExcel').addEventListener('click', async () => {
+            const l = filtrados(); if (sinDatos(l)) return;
+            const b = $('#expExcel'); b.disabled = true; b.textContent = 'Preparando…';
+            const tipo = await excel(l, config, oraciones, `reportes-misioneros-${hoyISO()}.xlsx`);
+            if (tipo === 'csv') toast('Sin conexión: se descargó en formato CSV, que también abre en Excel.', 'aviso');
+            b.disabled = false; b.textContent = 'Excel';
+        });
+        $('#expMensual').addEventListener('click', () => pdfMensual(reportes, config, $('#mesInforme').value, oraciones));
 
         function verDetalle(id) {
             const r = reportes.find(x => x.id === id); if (!r) return;
-            const c = conteo(r.equipo);
-            const bloque = (t, v) => `<h4>${t}</h4><div class="txt">${v ? esc(v) : '<span class="muted">Sin información</span>'}</div>`;
-            abrirModal({
+            let fotos = [];
+            const dlg = abrirModal({
                 titulo: `${r.mision} · ${fmtFecha(r.fecha)}`, ancho: 'ancho',
-                cuerpo: `<div class="detalle"><dl>
-                    <dt>Grupo</dt><dd>${esc(nombreGrupo(r.grupoId) || r.grupo)} · ${esc(r.lider)}</dd>
-                    <dt>Actividad</dt><dd>${esc(r.tipo)}</dd>
-                    <dt>Asistentes</dt><dd>${r.total} (${r.adultos} adultos, ${r.ninos} niños)</dd>
-                    <dt>Pastor filial</dt><dd>${esc(r.pastorFilial || filialDe(r.filialId)?.pastor || '—')}</dd>
-                    <dt>Registrado</dt><dd>${esc(r.creadoPorNombre || r.lider)}${r.fechaCreacion ? ' · ' + esc(new Date(r.fechaCreacion).toLocaleString('es-SV', { dateStyle: 'medium', timeStyle: 'short' })) : ''}</dd></dl>
-                    <h4>Equipo (${c.asistio} de ${r.equipo.length} asistieron)</h4>
-                    <div class="resumen-eq">${r.equipo.map(m => `<span class="chip ${ESTADOS[m.estado]?.clase || ''}" title="${esc(ESTADOS[m.estado]?.texto || '')}">${esc(m.nombre)}</span>`).join('')}</div>
-                    ${bloque('Actividad realizada', r.actividadRealizada)}${bloque('Actividad programada', r.actividadProgramada)}
-                    ${bloque('Visitas a hermanos', r.visitasRealizadas)}${bloque('Hermanos enfermos', r.hermanosEnfermos)}${bloque('Observaciones', r.observaciones)}</div>`,
+                cuerpo: detalleHTML(r, config),
                 acciones: [
                     { texto: 'Eliminar', clase: 'btn-sec', onClick: async d => {
                         if (!await confirmar('Eliminar reporte', `Se eliminará el reporte de ${r.mision} del ${fmtFecha(r.fecha)}. No se puede deshacer.`, { boton: 'Eliminar', peligro: true })) return;
-                        try { await api.eliminarReporte(r.id); d.close(); toast('Reporte eliminado.'); } catch (ex) { toast(mensajeError(ex), 'error'); }
+                        try { await api.eliminarReporte(r.id, { numFotos: r.numFotos }); d.close(); toast('Reporte eliminado.'); } catch (ex) { toast(mensajeError(ex), 'error'); }
                     } },
                     { texto: 'WhatsApp', clase: 'btn-wa', onClick: () => enviarWhatsApp(r, config.ajustes.whatsapp) },
-                    { texto: 'Descargar PDF', clase: 'btn-pri', onClick: () => pdfReporte(r, config) }
+                    { texto: 'PDF', clase: 'btn-sec', onClick: () => pdfReporte(r, config, fotos) },
+                    { texto: r.revision ? 'Cambiar comentario' : 'Marcar como revisado', clase: 'btn-pri', onClick: d => { d.close(); revisar(r); } }
                 ]
             });
+            cargarFotosEn(dlg, api, r).then(f => { fotos = f; });
         }
+        function revisar(r) {
+            const dlg = abrirModal({
+                titulo: `Revisar reporte de ${r.mision}`,
+                cuerpo: `<form id="fRev" class="rejilla"><p class="muted">${esc(nombreGrupo(r.grupoId))} · ${esc(fmtFecha(r.fecha, true))} · ${r.total} asistentes</p>
+                    <label class="campo"><span>Comentario para el grupo (opcional)</span><textarea name="c" rows="4" maxlength="500" placeholder="Ej: Excelente trabajo. Den seguimiento a las personas nuevas.">${esc(r.revision?.comentario || '')}</textarea><small>El encargado lo verá en su reporte. Después de revisado ya no lo puede corregir.</small></label></form>`,
+                acciones: [{ texto: 'Cancelar', onClick: d => d.close() }, { texto: 'Guardar revisión', clase: 'btn-pri', submit: true, form: 'fRev' }]
+            });
+            $('#fRev', dlg).addEventListener('submit', async e => {
+                e.preventDefault();
+                try { await api.revisarReporte(r.id, new FormData(e.target).get('c').trim()); dlg.close(); toast('Reporte marcado como revisado.'); }
+                catch (ex) { toast(mensajeError(ex), 'error'); }
+            });
+        }
+
+        // ---------------- Oración
+        let oraciones = [];
+        api.escucharOracion({}, lista => { oraciones = lista.sort((a, b) => (b.creada || '').localeCompare(a.creada || '')); pintarOracion(); }, ex => console.error(ex));
+        ['oFilial', 'oEstado'].forEach(id => $('#' + id).addEventListener('change', pintarOracion));
+        function pintarOracion() {
+            const f = $('#oFilial').value, est = $('#oEstado').value;
+            const lista = oraciones.filter(o => (!f || o.filialId === f) && (!est || o.estado === est));
+            const pend = oraciones.filter(o => o.estado === 'activa').length;
+            $('#tabOracion').textContent = pend ? `Oración (${pend})` : 'Oración';
+            $('#listaOracion').innerHTML = lista.map(o => `<div class="oracion-item est-${esc(o.estado)}">
+                <div><b>${esc(o.nombre)}</b><p>${esc(o.necesidad || 'Sin detalle')}</p>
+                <small class="muted">${esc(o.mision)} · ${esc(nombreGrupo(o.grupoId))} · desde ${esc(fmtFecha(o.creada))}${o.actualizadaPor ? ` · ${esc(ESTADOS_ORACION[o.estado])} por ${esc(o.actualizadaPor)}` : ''}</small></div>
+                <div class="acciones-or">
+                    ${o.estado !== 'activa' ? `<span class="chip ${o.estado === 'respondida' ? 'si' : ''}">${esc(ESTADOS_ORACION[o.estado])}</span>` : ''}
+                    ${o.estado === 'activa' ? `<button class="btn btn-sec btn-chico" data-or="${esc(o.id)}" data-est="visitado">Visitado</button>` : ''}
+                    ${o.estado !== 'respondida' ? `<button class="btn btn-pri btn-chico" data-or="${esc(o.id)}" data-est="respondida">Contestada</button>` : ''}
+                    ${o.estado !== 'activa' ? `<button class="btn btn-sec btn-chico" data-or="${esc(o.id)}" data-est="activa">Pendiente</button>` : ''}
+                    <button class="btn-icono" data-or-del="${esc(o.id)}" aria-label="Eliminar petición de ${esc(o.nombre)}">✕</button>
+                </div></div>`).join('') || '<div class="vacio"><b>No hay peticiones aquí</b>Los grupos agregan peticiones desde su reporte.</div>';
+        }
+        $('#listaOracion').addEventListener('click', async e => {
+            const b = e.target.closest('[data-or]');
+            if (b) { try { await api.actualizarOracion(b.dataset.or, { estado: b.dataset.est }); toast('Petición actualizada.'); } catch (ex) { toast(mensajeError(ex), 'error'); } return; }
+            const del = e.target.closest('[data-or-del]');
+            if (del && await confirmar('Eliminar petición', 'Se quitará de la lista de oración de todos.', { boton: 'Eliminar', peligro: true })) {
+                try { await api.eliminarOracion(del.dataset.orDel); toast('Petición eliminada.'); } catch (ex) { toast(mensajeError(ex), 'error'); }
+            }
+        });
 
         // ---------------- Asistencia del equipo
         function pintarAsistencia() {

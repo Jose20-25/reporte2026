@@ -14,14 +14,38 @@ service cloud.firestore {
     function rutaSistema() { return /databases/$(database)/documents/configuracion/sistema; }
     function sinIniciar() { return !exists(rutaSistema()); }
 
+    function delMiGrupo() { return esLider() && resource.data.grupoId == perfil().grupoId; }
+    function paraMiGrupo() { return esLider() && request.resource.data.grupoId == perfil().grupoId; }
+
     match /reportes/{id} {
-      allow read: if esAdmin() || (esLider() && resource.data.grupoId == perfil().grupoId);
-      allow create: if (esAdmin() || (esLider() && request.resource.data.grupoId == perfil().grupoId))
+      allow read: if esAdmin() || delMiGrupo();
+      allow create: if (esAdmin() || paraMiGrupo())
                     && request.resource.data.creadoPor == request.auth.uid
+                    && request.resource.data.creadoEn == request.time
                     && request.resource.data.fecha is string
-                    && request.resource.data.total is int;
-      allow update: if esAdmin();
-      allow delete: if esAdmin() || (esLider() && resource.data.grupoId == perfil().grupoId);
+                    && request.resource.data.total is int
+                    && !('revision' in request.resource.data);
+      // El encargado puede corregir su propio reporte durante 24 horas, mientras no esté revisado.
+      allow update: if esAdmin()
+                    || (delMiGrupo() && resource.data.creadoPor == request.auth.uid
+                        && !('revision' in resource.data)
+                        && ('creadoEn' in resource.data)
+                        && request.time < resource.data.creadoEn + duration.value(24, 'h')
+                        && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['grupoId', 'creadoPor', 'creadoEn', 'revision']));
+      allow delete: if esAdmin() || delMiGrupo();
+    }
+
+    match /fotosReportes/{id} {
+      allow read, delete: if esAdmin() || delMiGrupo();
+      allow create, update: if esAdmin() || paraMiGrupo();
+    }
+
+    // Lista de oración: peticiones y hermanos enfermos que se van marcando como visitados o contestados.
+    match /oracion/{id} {
+      allow read: if esAdmin() || delMiGrupo();
+      allow create: if esAdmin() || paraMiGrupo();
+      allow update: if esAdmin() || (delMiGrupo() && request.resource.data.grupoId == resource.data.grupoId);
+      allow delete: if esAdmin();
     }
 
     match /usuarios/{uid} {

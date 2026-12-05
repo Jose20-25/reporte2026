@@ -57,6 +57,12 @@ export function normalizarReporte(r, config) {
         const f = config.filiales.find(f => f.mision === r.mision);
         out.filialId = f ? f.id : '';
     }
+    out.personas = Array.isArray(r.personas) ? r.personas : [];
+    out.oracion = Array.isArray(r.oracion) ? r.oracion : [];
+    out.ofrenda = Number(r.ofrenda) || 0;
+    out.numFotos = r.numFotos || 0;
+    const ce = r.creadoEn;
+    out.creadoEnMs = ce && typeof ce.toMillis === 'function' ? ce.toMillis() : (typeof ce === 'number' ? ce : null);
     out.adultos = parseInt(r.adultos) || 0;
     out.ninos = parseInt(r.ninos) || 0;
     out.total = parseInt(r.total) || out.adultos + out.ninos;
@@ -70,6 +76,23 @@ export function normalizarReporte(r, config) {
 
 export const ordenarReportes = lista => lista.sort((a, b) =>
     (b.fecha || '').localeCompare(a.fecha || '') || (b.fechaCreacion || '').localeCompare(a.fechaCreacion || ''));
+
+export const TIPOS_PERSONA = {
+    nuevo: 'Primera vez',
+    acepto: 'Aceptó a Cristo',
+    reconcilio: 'Reconciliación',
+    bautismo: 'Quiere bautizarse'
+};
+export function contarPersonas(lista) {
+    const c = { nuevo: 0, acepto: 0, reconcilio: 0, bautismo: 0 };
+    (lista || []).forEach(p => { if (c[p.tipo] !== undefined) c[p.tipo]++; });
+    return c;
+}
+export const ESTADOS_ORACION = { activa: 'Pendiente', visitado: 'Visitado', respondida: 'Oración contestada' };
+function itemOracion(o, rep, reporteId, perfil) {
+    return { nombre: o.nombre, necesidad: o.necesidad || '', grupoId: rep.grupoId, filialId: rep.filialId, mision: rep.mision, reporteId,
+        estado: 'activa', creada: new Date().toISOString(), creadaPorNombre: perfil?.nombre || '' };
+}
 
 // ---------------------------------------------------------------- Backend Firebase
 async function crearBackendFirebase() {
@@ -155,17 +178,48 @@ async function crearBackendFirebase() {
             const col = fs.collection(db, 'reportes');
             const q = grupoId ? fs.query(col, fs.where('grupoId', '==', grupoId)) : col;
             return fs.onSnapshot(q, { includeMetadataChanges: true }, snap => {
-                cb(snap.docs.map(x => ({ id: x.id, ...x.data(), pendiente: x.metadata.hasPendingWrites })));
+                cb(snap.docs.map(x => ({ id: x.id, ...x.data({ serverTimestamps: 'estimate' }), pendiente: x.metadata.hasPendingWrites })));
             }, onError);
         },
-        crearReporte(data) {
+        // Guarda el reporte, sus fotos y sus peticiones de oración en una sola operación (funciona sin señal).
+        crearReporte(data, { fotos = [], oracion = [] } = {}) {
             const ref = fs.doc(fs.collection(db, 'reportes'));
-            const enviado = fs.setDoc(ref, { ...data, creadoPor: perfilActual.uid });
-            return { id: ref.id, enviado };
+            const b = fs.writeBatch(db);
+            b.set(ref, { ...data, numFotos: fotos.length, creadoPor: perfilActual.uid, creadoEn: fs.serverTimestamp() });
+            if (fotos.length) b.set(d('fotosReportes', ref.id), { grupoId: data.grupoId, fotos });
+            oracion.forEach(o => b.set(fs.doc(fs.collection(db, 'oracion')), itemOracion(o, data, ref.id, perfilActual)));
+            return { id: ref.id, enviado: b.commit() };
         },
-        eliminarReporte: id => fs.deleteDoc(d('reportes', id)),
+        editarReporte(id, data, { fotos, teniaFotos = false, oracionNueva = [] } = {}) {
+            const b = fs.writeBatch(db);
+            b.update(d('reportes', id), { ...data, ...(fotos ? { numFotos: fotos.length } : {}), editadoEn: new Date().toISOString() });
+            if (fotos && fotos.length) b.set(d('fotosReportes', id), { grupoId: data.grupoId, fotos });
+            else if (fotos && teniaFotos) b.delete(d('fotosReportes', id));
+            oracionNueva.forEach(o => b.set(fs.doc(fs.collection(db, 'oracion')), itemOracion(o, data, id, perfilActual)));
+            return b.commit();
+        },
+        async obtenerFotos(id) {
+            const s = await fs.getDoc(d('fotosReportes', id));
+            return s.exists() ? (s.data().fotos || []) : [];
+        },
+        eliminarReporte(id, { numFotos = 0 } = {}) {
+            const b = fs.writeBatch(db);
+            b.delete(d('reportes', id));
+            if (numFotos) b.delete(d('fotosReportes', id));
+            return b.commit();
+        },
         actualizarReporte: (id, data) => fs.updateDoc(d('reportes', id), data),
+        revisarReporte: (id, comentario) => fs.updateDoc(d('reportes', id), { revision: { estado: 'revisado', comentario: comentario || '', fecha: new Date().toISOString(), por: perfilActual.nombre } }),
+        escucharOracion({ grupoId } = {}, cb, onError) {
+            const col = fs.collection(db, 'oracion');
+            const q = grupoId ? fs.query(col, fs.where('grupoId', '==', grupoId)) : col;
+            return fs.onSnapshot(q, snap => cb(snap.docs.map(x => ({ id: x.id, ...x.data() }))), onError);
+        },
+        actualizarOracion: (id, data) => fs.updateDoc(d('oracion', id), { ...data, actualizada: new Date().toISOString(), actualizadaPor: perfilActual.nombre }),
+        eliminarOracion: id => fs.deleteDoc(d('oracion', id)),
         async borrarTodosLosReportes() {
+            const fotos = await fs.getDocs(fs.collection(db, 'fotosReportes'));
+            for (const x of fotos.docs) await fs.deleteDoc(x.ref);
             const snap = await fs.getDocs(fs.collection(db, 'reportes'));
             for (let i = 0; i < snap.docs.length; i += 400) {
                 const b = fs.writeBatch(db);
@@ -240,7 +294,7 @@ async function crearBackendFirebase() {
 
 // ---------------------------------------------------------------- Backend de demostración (sin internet)
 function crearBackendDemo() {
-    const KEY = 'demoMisiones';
+    const KEY = 'demoMisiones2';
     const leer = () => JSON.parse(localStorage.getItem(KEY) || 'null');
     let st = leer();
     if (!st) {
@@ -252,8 +306,12 @@ function crearBackendDemo() {
                 u2: { usuario: 'pastor_cesar', nombre: 'Pastor Cesar', rol: 'lider', grupoId: 'pital', activo: true, password: 'cesar2027' },
                 u3: { usuario: 'damaris_mayora', nombre: 'Damaris Mayora', rol: 'lider', grupoId: 'tekera', activo: true, password: 'damaris2027' }
             },
-            reportes: {}
+            reportes: {}, fotos: {}, oracion: {}
         };
+        const nombresN = ['Rosa Hernández', 'José Martínez', 'Carmen López', 'Luis Ramírez', 'Ana Portillo', 'Pedro Guzmán', 'Marta Flores', 'Juan Alvarado'];
+        const tiposP = ['nuevo', 'acepto', 'nuevo', 'reconcilio', 'bautismo', 'nuevo'];
+        const predicadores = ['Pastor Denis Mayora', 'Pastor Cesar Cuchillas', 'Hno. Ezequiel Ayala', 'Hna. Damaris de Nolasco'];
+        const citas = [['La fe que mueve montañas', 'Mateo 17:20'], ['El buen pastor', 'Juan 10:11'], ['Venid a mí', 'Mateo 11:28'], ['La gran comisión', 'Mateo 28:19-20']];
         const tipos = ['Culto Regular', 'Evangelismo', 'Visitación', 'Estudio Bíblico'];
         let n = 0;
         ['sauce', 'pital', 'tekera'].forEach((gid, gi) => {
@@ -263,7 +321,13 @@ function crearBackendDemo() {
                 const ahora = new Date(); const fd = new Date(ahora.getFullYear(), ahora.getMonth() - 6 + m, 2 + gi * 6); const fecha = fd.toISOString().slice(0, 10);
                 const equipo = [{ nombre: g.lider, rol: 'lider', estado: 'asistio' }, ...g.auxiliares.map((a, i) => ({ nombre: a.nombre, rol: 'auxiliar', estado: (i + m) % 5 === 0 ? 'falta' : (i + m) % 7 === 0 ? 'permiso' : 'asistio' }))];
                 const adultos = 14 + ((gi * 7 + m * 3) % 12), ninos = 6 + ((gi + m * 2) % 8);
-                st.reportes['r' + (++n)] = { fecha, tipo: tipos[(m + gi) % 4], adultos, ninos, total: adultos + ninos, observaciones: 'Se compartió la Palabra y hubo buena participación de las familias.', actividadRealizada: 'Culto y oración por las familias de la comunidad.', actividadProgramada: 'Visita casa por casa el próximo mes.', visitasRealizadas: 'Familia López (oración), hermana Rosa (seguimiento).', hermanosEnfermos: m % 2 ? 'Hermano Julio, recuperándose de una operación.' : '', equipo, grupo: g.nombre, grupoId: gid, mision: f.mision, filialId: f.id, pastorFilial: f.pastor, lider: g.lider, creadoPor: 'u' + (gi + 1), creadoPorNombre: g.lider, fechaCreacion: fd.toISOString() };
+                const personas = Array.from({ length: (gi + m) % 4 }, (_, k) => ({ nombre: nombresN[(gi * 3 + m + k) % 8], telefono: k % 2 ? '' : '7' + String(1000000 + (gi * 97 + m * 31 + k * 7) * 1373 % 8999999).slice(0, 7), tipo: tiposP[(gi + m + k) % 6] }));
+                const oracion = m % 2 ? [{ nombre: 'Hno. Julio ' + f.mision, necesidad: 'Recuperación de una operación' }] : [];
+                const pf = new Date(fd); pf.setDate(pf.getDate() + 30);
+                const [tema, cita] = citas[(gi + m) % 4];
+                const rid = 'r' + (n + 1);
+                oracion.forEach((o, k) => { st.oracion[rid + 'o' + k] = { ...o, grupoId: gid, filialId: f.id, mision: f.mision, reporteId: rid, estado: m < 2 ? 'respondida' : m < 4 ? 'visitado' : 'activa', creada: fd.toISOString(), creadaPorNombre: g.lider }; });
+                st.reportes['r' + (++n)] = { personas, oracion, ofrenda: Math.round((18 + (gi * 5 + m * 7) % 25) * 100 + (m * 25)) / 100, predicador: predicadores[(gi + m) % 4], tema, cita, proximaFecha: pf.toISOString().slice(0, 10), numFotos: 0, creadoEn: fd.getTime(), revision: m < 4 ? { estado: 'revisado', comentario: m === 3 ? 'Excelente trabajo, sigan adelante.' : '', fecha: fd.toISOString(), por: 'Administrador' } : undefined, fecha, tipo: tipos[(m + gi) % 4], adultos, ninos, total: adultos + ninos, observaciones: 'Se compartió la Palabra y hubo buena participación de las familias.', actividadRealizada: 'Culto y oración por las familias de la comunidad.', actividadProgramada: 'Visita casa por casa el próximo mes.', visitasRealizadas: 'Familia López (oración), hermana Rosa (seguimiento).', hermanosEnfermos: m % 2 ? 'Hermano Julio, recuperándose de una operación.' : '', equipo, grupo: g.nombre, grupoId: gid, mision: f.mision, filialId: f.id, pastorFilial: f.pastor, lider: g.lider, creadoPor: 'u' + (gi + 1), creadoPorNombre: g.lider, fechaCreacion: fd.toISOString() };
             }
         });
     }
@@ -295,15 +359,32 @@ function crearBackendDemo() {
             oyentes.add(emitir); setTimeout(emitir, 50);
             return () => oyentes.delete(emitir);
         },
-        crearReporte(data) {
+        crearReporte(data, { fotos = [], oracion = [] } = {}) {
             const id = 'r' + Date.now();
-            st.reportes[id] = { ...data, creadoPor: perfil.uid };
+            st.reportes[id] = { ...data, numFotos: fotos.length, creadoPor: perfil.uid, creadoEn: Date.now() };
+            if (fotos.length) st.fotos[id] = fotos;
+            oracion.forEach((o, k) => { st.oracion[id + 'o' + k] = itemOracion(o, data, id, perfil); });
             guardar();
             return { id, enviado: Promise.resolve() };
         },
-        async eliminarReporte(id) { delete st.reportes[id]; guardar(); },
+        async editarReporte(id, data, { fotos, oracionNueva = [] } = {}) {
+            Object.assign(st.reportes[id], data, { editadoEn: new Date().toISOString() });
+            if (fotos) { st.reportes[id].numFotos = fotos.length; if (fotos.length) st.fotos[id] = fotos; else delete st.fotos[id]; }
+            oracionNueva.forEach((o, k) => { st.oracion[id + 'e' + Date.now() + k] = itemOracion(o, data, id, perfil); });
+            guardar();
+        },
+        obtenerFotos: id => espera(st.fotos[id] || []),
+        async eliminarReporte(id) { delete st.reportes[id]; delete st.fotos[id]; guardar(); },
         async actualizarReporte(id, data) { Object.assign(st.reportes[id], data); guardar(); },
-        async borrarTodosLosReportes() { st.reportes = {}; guardar(); },
+        async revisarReporte(id, comentario) { st.reportes[id].revision = { estado: 'revisado', comentario: comentario || '', fecha: new Date().toISOString(), por: perfil.nombre }; guardar(); },
+        escucharOracion({ grupoId } = {}, cb) {
+            const emitir = () => cb(Object.entries(st.oracion).filter(([, o]) => !grupoId || o.grupoId === grupoId).map(([id, o]) => ({ id, ...o })));
+            oyentes.add(emitir); setTimeout(emitir, 50);
+            return () => oyentes.delete(emitir);
+        },
+        async actualizarOracion(id, data) { Object.assign(st.oracion[id], data, { actualizada: new Date().toISOString(), actualizadaPor: perfil.nombre }); guardar(); },
+        async eliminarOracion(id) { delete st.oracion[id]; guardar(); },
+        async borrarTodosLosReportes() { st.reportes = {}; st.fotos = {}; guardar(); },
         listarUsuarios: () => espera(Object.entries(st.usuarios).map(([uid, u]) => ({ uid, ...u, password: undefined }))),
         async crearUsuario(u) {
             if (Object.values(st.usuarios).some(x => x.usuario === u.usuario)) throw err('auth/email-already-in-use');
@@ -444,3 +525,28 @@ export const ESTADOS = {
     falta: { texto: 'Faltó', corto: 'Faltó', clase: 'no' },
     permiso: { texto: 'Con permiso', corto: 'Permiso', clase: 'perm' }
 };
+
+// Reduce una foto del celular (varios MB) a un JPG liviano para guardarla junto al reporte.
+export function reducirImagen(archivo, max = 1100, calidad = 0.62) {
+    return new Promise((res, rej) => {
+        const url = URL.createObjectURL(archivo);
+        const img = new Image();
+        img.onload = () => {
+            const k = Math.min(1, max / Math.max(img.width, img.height));
+            const c = document.createElement('canvas');
+            c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+            c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+            URL.revokeObjectURL(url);
+            let dato = c.toDataURL('image/jpeg', calidad);
+            if (dato.length > 260000) dato = c.toDataURL('image/jpeg', 0.45);
+            res(dato);
+        };
+        img.onerror = () => { URL.revokeObjectURL(url); rej(new Error('No se pudo leer la imagen')); };
+        img.src = url;
+    });
+}
+
+export const puedeEditar = (r, perfil) => perfil.rol === 'administrador'
+    || (r.creadoPor === perfil.uid && !r.revision && r.creadoEnMs && Date.now() - r.creadoEnMs < 24 * 3600 * 1000);
+
+export const fmtDinero = n => '$' + (Number(n) || 0).toFixed(2);

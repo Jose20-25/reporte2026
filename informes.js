@@ -1,5 +1,5 @@
 // Informes: PDF (por impresión del navegador), Excel (CSV) y resumen para WhatsApp.
-import { esc, fmtFecha, nombreMes, ESTADOS, gruposOrdenados, hoyISO } from './app.js';
+import { esc, fmtFecha, nombreMes, ESTADOS, gruposOrdenados, hoyISO, TIPOS_PERSONA, contarPersonas, ESTADOS_ORACION, fmtDinero } from './app.js';
 
 const ORIGEN = location.href.replace(/[^/]*$/, '');
 const conteo = equipo => equipo.reduce((c, m) => (c[m.estado] = (c[m.estado] || 0) + 1, c), { asistio: 0, falta: 0, permiso: 0 });
@@ -39,6 +39,9 @@ th { background: #eef3ef; font-weight: 700; color: #1f3a2e; }
 .firmas small { display: block; color: #51635a; }
 .pie { margin-top: 18px; padding-top: 6px; border-top: 1px solid #d5ded8; color: #8a9a92; font-size: 8.5pt; display: flex; justify-content: space-between; }
 .salto { break-before: page; }
+.fotos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.fotos img { width: 100%; height: 150px; object-fit: cover; border-radius: 6px; }
+.sube { color: #1d6b40; font-weight: 700; } .baja { color: #9b2c20; font-weight: 700; }
 .evitar { break-inside: avoid; }
 .num { text-align: right; font-variant-numeric: tabular-nums; }
 .barra-pct { height: 8px; background: #e6ece8; border-radius: 4px; overflow: hidden; min-width: 60px; }
@@ -74,14 +77,23 @@ const membrete = (ajustes, subtitulo, logoDerecha) => `<header class="membrete">
 
 const parrafo = t => t && String(t).trim() ? `<p class="texto">${esc(t)}</p>` : '<p class="texto vacio">Sin información registrada.</p>';
 
-function cuerpoReporte(r, config) {
+const textoOracion = r => r.oracion.length ? r.oracion.map(o => o.nombre + (o.necesidad ? ': ' + o.necesidad : '')).join('\n') : r.hermanosEnfermos;
+
+function tablaPersonas(personas, conFilial) {
+    if (!personas.length) return '<p class="texto vacio">No se registraron personas nuevas ni decisiones.</p>';
+    return `<table><thead><tr><th>Nombre</th><th>Teléfono</th><th>Registro</th>${conFilial ? '<th>Filial</th><th>Fecha</th>' : ''}</tr></thead><tbody>
+${personas.map(p => `<tr><td>${esc(p.nombre)}</td><td>${esc(p.telefono || '—')}</td><td>${esc(TIPOS_PERSONA[p.tipo] || p.tipo)}</td>${conFilial ? `<td>${esc(p.mision)}</td><td>${esc(fmtFecha(p.fecha))}</td>` : ''}</tr>`).join('')}</tbody></table>`;
+}
+
+function cuerpoReporte(r, config, fotos = []) {
     const filial = config.filiales.find(f => f.id === r.filialId) || {};
     const grupo = config.grupos[r.grupoId] || {};
     const c = conteo(r.equipo);
+    const cp = contarPersonas(r.personas);
     const filas = r.equipo.map(m => `<tr><td>${esc(m.nombre)}${m.rol === 'lider' ? ' <b>(encargado)</b>' : ''}</td><td><span class="est ${ESTADOS[m.estado]?.clase || ''}">${esc(ESTADOS[m.estado]?.texto || m.estado)}</span></td></tr>`).join('');
     return `${membrete(config.ajustes, 'Departamento de Misiones', filial.logo)}
 <h1>Informe de visita misionera</h1>
-<p class="meta">Filial ${esc(r.mision)} · ${esc(fmtFecha(r.fecha, true))}</p>
+<p class="meta">Filial ${esc(r.mision)} · ${esc(fmtFecha(r.fecha, true))}${r.revision ? ' · Revisado por ' + esc(r.revision.por) : ''}</p>
 <table class="datos evitar">
 <tr><td>Grupo misionero</td><td>${esc(r.grupo)}</td></tr>
 <tr><td>Encargado del grupo</td><td>${esc(r.lider)}</td></tr>
@@ -89,6 +101,10 @@ function cuerpoReporte(r, config) {
 <tr><td>Pastor de la filial</td><td>${esc(r.pastorFilial || filial.pastor || '—')}</td></tr>
 <tr><td>Tipo de actividad</td><td>${esc(r.tipo)}</td></tr>
 <tr><td>Fecha de la actividad</td><td>${esc(fmtFecha(r.fecha, true))}</td></tr>
+${r.predicador ? `<tr><td>Predicador</td><td>${esc(r.predicador)}</td></tr>` : ''}
+${r.tema || r.cita ? `<tr><td>Tema y cita bíblica</td><td>${esc([r.tema, r.cita].filter(Boolean).join(' — '))}</td></tr>` : ''}
+<tr><td>Ofrenda recolectada</td><td>${esc(fmtDinero(r.ofrenda))}</td></tr>
+${r.proximaFecha ? `<tr><td>Próxima visita</td><td>${esc(fmtFecha(r.proximaFecha, true))}</td></tr>` : ''}
 </table>
 <h2>Asistencia en la filial</h2>
 <div class="cifras evitar">
@@ -97,14 +113,23 @@ function cuerpoReporte(r, config) {
 <div class="cifra total"><b>${r.total}</b><span>Total de asistentes</span></div>
 <div class="cifra"><b>${c.asistio}/${r.equipo.length}</b><span>Equipo presente</span></div>
 </div>
+<div class="evitar"><h2>Personas nuevas y decisiones de fe</h2>
+<div class="cifras">
+<div class="cifra"><b>${cp.nuevo}</b><span>Primera vez</span></div>
+<div class="cifra"><b>${cp.acepto}</b><span>Aceptaron a Cristo</span></div>
+<div class="cifra"><b>${cp.reconcilio}</b><span>Reconciliaciones</span></div>
+<div class="cifra"><b>${cp.bautismo}</b><span>Quieren bautizarse</span></div>
+</div>${tablaPersonas(r.personas)}</div>
 <h2>Asistencia del equipo misionero</h2>
 <table class="evitar"><thead><tr><th>Integrante</th><th style="width:130px">Estado</th></tr></thead><tbody>${filas || '<tr><td colspan="2" class="vacio">Sin lista de asistencia</td></tr>'}</tbody></table>
 <p class="meta" style="margin-top:6px">Asistieron ${c.asistio} · Faltaron ${c.falta} · Con permiso ${c.permiso}</p>
 <div class="evitar"><h2>Actividad realizada</h2>${parrafo(r.actividadRealizada)}</div>
 <div class="evitar"><h2>Actividad programada</h2>${parrafo(r.actividadProgramada)}</div>
 <div class="evitar"><h2>Visitas realizadas a hermanos</h2>${parrafo(r.visitasRealizadas)}</div>
-<div class="evitar"><h2>Hermanos enfermos o con necesidad de oración</h2>${parrafo(r.hermanosEnfermos)}</div>
+<div class="evitar"><h2>Hermanos enfermos o con necesidad de oración</h2>${parrafo(textoOracion(r))}</div>
 <div class="evitar"><h2>Observaciones</h2>${parrafo(r.observaciones)}</div>
+${r.revision?.comentario ? `<div class="evitar"><h2>Comentario del administrador</h2>${parrafo(r.revision.comentario)}</div>` : ''}
+${fotos.length ? `<div class="evitar"><h2>Fotos de la actividad</h2><div class="fotos">${fotos.map(f => `<img src="${f}" alt="">`).join('')}</div></div>` : ''}
 <div class="firmas evitar">
 <div>${esc(r.lider)}<small>Encargado del ${esc(grupo.nombre || r.grupo)}</small></div>
 <div>${esc(r.pastorFilial || filial.pastor || '') || '&nbsp;'}<small>Pastor de la filial</small></div>
@@ -112,8 +137,52 @@ function cuerpoReporte(r, config) {
 </div>`;
 }
 
-export function pdfReporte(r, config) {
-    abrirVentana(`Informe ${r.mision} ${r.fecha}`, documento(`Informe ${r.mision} ${r.fecha}`, cuerpoReporte(r, config), config.ajustes));
+export function pdfReporte(r, config, fotos = []) {
+    abrirVentana(`Informe ${r.mision} ${r.fecha}`, documento(`Informe ${r.mision} ${r.fecha}`, cuerpoReporte(r, config, fotos), config.ajustes));
+}
+
+// Contenido de la ventana de detalle (grupo y administrador). Las fotos se cargan aparte en [data-fotos].
+export function detalleHTML(r, config) {
+    const c = conteo(r.equipo);
+    const cp = contarPersonas(r.personas);
+    const bloque = (t, v) => `<h4>${t}</h4><div class="txt">${v ? esc(v) : '<span class="muted">Sin información</span>'}</div>`;
+    const filial = config.filiales.find(f => f.id === r.filialId) || {};
+    return `<div class="detalle">
+    ${r.pendiente ? '<p><span class="chip pend">Pendiente de envío: se enviará al tener conexión</span></p>' : ''}
+    ${r.revision ? `<div class="aviso-rev"><b>✓ Revisado por ${esc(r.revision.por)}</b> · ${esc(fmtFecha(r.revision.fecha))}${r.revision.comentario ? `<p>${esc(r.revision.comentario)}</p>` : ''}</div>` : ''}
+    <dl>
+      <dt>Grupo</dt><dd>${esc(config.grupos[r.grupoId]?.nombre || r.grupo)} · ${esc(r.lider)}</dd>
+      <dt>Actividad</dt><dd>${esc(r.tipo)}</dd>
+      ${r.predicador ? `<dt>Predicador</dt><dd>${esc(r.predicador)}</dd>` : ''}
+      ${r.tema || r.cita ? `<dt>Tema</dt><dd>${esc([r.tema, r.cita].filter(Boolean).join(' — '))}</dd>` : ''}
+      <dt>Asistentes</dt><dd>${r.total} (${r.adultos} adultos, ${r.ninos} niños)</dd>
+      <dt>Ofrenda</dt><dd>${esc(fmtDinero(r.ofrenda))}</dd>
+      <dt>Pastor filial</dt><dd>${esc(r.pastorFilial || filial.pastor || '—')}</dd>
+      ${r.proximaFecha ? `<dt>Próxima visita</dt><dd>${esc(fmtFecha(r.proximaFecha, true))}</dd>` : ''}
+      <dt>Registrado por</dt><dd>${esc(r.creadoPorNombre || r.lider)}${r.editadoEn ? ' · corregido' : ''}</dd>
+    </dl>
+    <h4>Personas nuevas y decisiones</h4>
+    ${r.personas.length ? `<div class="resumen-eq">${Object.entries(TIPOS_PERSONA).filter(([k]) => cp[k]).map(([k, t]) => `<span class="chip${k === 'acepto' ? ' si' : ''}">${cp[k]} · ${t}</span>`).join('')}</div>
+      <ul class="lista-simple">${r.personas.map(p => `<li><b>${esc(p.nombre)}</b> · ${esc(TIPOS_PERSONA[p.tipo] || '')}${p.telefono ? ` · <a href="tel:${esc(p.telefono)}">${esc(p.telefono)}</a>` : ''}</li>`).join('')}</ul>` : '<div class="txt"><span class="muted">Ninguna registrada</span></div>'}
+    <h4>Equipo (${c.asistio} de ${r.equipo.length} asistieron)</h4>
+    <div class="resumen-eq">${r.equipo.map(m => `<span class="chip ${ESTADOS[m.estado]?.clase || ''}" title="${esc(ESTADOS[m.estado]?.texto || '')}">${esc(m.nombre)}</span>`).join('')}</div>
+    ${bloque('Actividad realizada', r.actividadRealizada)}${bloque('Actividad programada', r.actividadProgramada)}
+    ${bloque('Visitas a hermanos', r.visitasRealizadas)}${bloque('Hermanos enfermos y oración', textoOracion(r))}${bloque('Observaciones', r.observaciones)}
+    ${r.numFotos ? `<h4>Fotos</h4><div class="galeria" data-fotos><span class="muted">Cargando fotos…</span></div>` : ''}
+    </div>`;
+}
+
+export async function cargarFotosEn(dlg, api, r) {
+    const zona = dlg.querySelector('[data-fotos]');
+    if (!zona) return [];
+    try {
+        const fotos = await api.obtenerFotos(r.id);
+        zona.innerHTML = fotos.map((f, i) => `<a href="${f}" target="_blank" rel="noopener"><img src="${f}" alt="Foto ${i + 1} de la actividad"></a>`).join('') || '<span class="muted">Sin fotos</span>';
+        return fotos;
+    } catch (e) {
+        zona.innerHTML = '<span class="muted">Las fotos no se pudieron cargar sin conexión.</span>';
+        return [];
+    }
 }
 
 export function resumen(reportes, config) {
@@ -185,27 +254,140 @@ export function csv(reportes, nombreArchivo = 'reportes-misioneros.csv') {
 
 export function textoWhatsApp(r) {
     const c = conteo(r.equipo);
+    const cp = contarPersonas(r.personas);
     const lista = estado => r.equipo.filter(m => m.estado === estado).map(m => m.nombre).join(', ');
     const lineas = [
         `*Informe de visita misionera*`,
         `📍 Filial: ${r.mision}`,
         `📅 Fecha: ${fmtFecha(r.fecha, true)}`,
         `👥 ${r.grupo} · ${r.lider}`,
-        `🙏 Actividad: ${r.tipo}`,
-        ``,
-        `*Asistencia en la filial:* ${r.total} (${r.adultos} adultos, ${r.ninos} niños)`,
-        `*Equipo:* ${c.asistio} de ${r.equipo.length} presentes`
+        `🙏 Actividad: ${r.tipo}`
     ];
+    if (r.predicador) lineas.push(`🎤 Predicó: ${r.predicador}`);
+    if (r.tema || r.cita) lineas.push(`📖 ${[r.tema, r.cita].filter(Boolean).join(' — ')}`);
+    lineas.push('', `*Asistencia en la filial:* ${r.total} (${r.adultos} adultos, ${r.ninos} niños)`, `*Equipo:* ${c.asistio} de ${r.equipo.length} presentes`);
     if (c.falta) lineas.push(`Faltaron: ${lista('falta')}`);
     if (c.permiso) lineas.push(`Con permiso: ${lista('permiso')}`);
-    const extra = [['Actividad realizada', r.actividadRealizada], ['Próxima actividad', r.actividadProgramada], ['Visitas', r.visitasRealizadas], ['Hermanos enfermos', r.hermanosEnfermos], ['Observaciones', r.observaciones]];
-    extra.forEach(([t, v]) => { if (v && v.trim()) lineas.push('', `*${t}:* ${v.trim()}`); });
+    if (r.personas.length) {
+        lineas.push('', `*Personas nuevas y decisiones:* ${cp.nuevo} primera vez, ${cp.acepto} aceptaron a Cristo, ${cp.reconcilio} reconciliaciones, ${cp.bautismo} quieren bautizarse`);
+        r.personas.forEach(p => lineas.push(`• ${p.nombre} (${TIPOS_PERSONA[p.tipo] || ''})`));
+    }
+    lineas.push('', `*Ofrenda:* ${fmtDinero(r.ofrenda)}`);
+    const extra = [['Actividad realizada', r.actividadRealizada], ['Próxima actividad', [r.proximaFecha ? fmtFecha(r.proximaFecha, true) : '', r.actividadProgramada].filter(Boolean).join(' · ')], ['Visitas', r.visitasRealizadas], ['Hermanos enfermos y oración', textoOracion(r)], ['Observaciones', r.observaciones]];
+    extra.forEach(([t, v]) => { if (v && String(v).trim()) lineas.push('', `*${t}:* ${String(v).trim()}`); });
     return lineas.join('\n');
 }
 
 export function enviarWhatsApp(r, numero) {
     const n = String(numero || '').replace(/\D/g, '');
     window.open(`https://wa.me/${n}?text=${encodeURIComponent(textoWhatsApp(r))}`, '_blank');
+}
+
+// ---------------------------------------------------------------- Informe mensual con comparación
+const mesAnterior = ym => { const [y, m] = ym.split('-').map(Number); const d = new Date(y, m - 2, 1); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; };
+
+export function cifrasDe(lista) {
+    const cp = contarPersonas(lista.flatMap(r => r.personas));
+    return {
+        n: lista.length, total: lista.reduce((s, r) => s + r.total, 0), adultos: lista.reduce((s, r) => s + r.adultos, 0), ninos: lista.reduce((s, r) => s + r.ninos, 0),
+        nuevos: cp.nuevo, decisiones: cp.acepto + cp.reconcilio + cp.bautismo, acepto: cp.acepto, reconcilio: cp.reconcilio, bautismo: cp.bautismo,
+        ofrenda: lista.reduce((s, r) => s + r.ofrenda, 0)
+    };
+}
+
+const delta = (a, b, dinero) => {
+    const d = a - b;
+    if (!d) return '<span class="muted">igual</span>';
+    const t = dinero ? fmtDinero(Math.abs(d)) : Math.abs(d);
+    return d > 0 ? `<span class="sube">▲ ${t}</span>` : `<span class="baja">▼ ${t}</span>`;
+};
+
+export function pdfMensual(todos, config, ym, oracion = []) {
+    const ant = mesAnterior(ym);
+    const delMes = todos.filter(r => r.fecha.startsWith(ym));
+    const previo = todos.filter(r => r.fecha.startsWith(ant));
+    const A = cifrasDe(delMes), B = cifrasDe(previo);
+    const fila = (nombre, a, b, extra = '') => `<tr><td>${esc(nombre)}</td><td class="num">${a.n}</td><td class="num">${a.total}</td><td>${delta(a.total, b.total)}</td><td class="num">${a.nuevos}</td><td class="num">${a.decisiones}</td><td class="num">${esc(fmtDinero(a.ofrenda))}</td>${extra}</tr>`;
+    const porFilial = config.filiales.map(f => fila(f.mision, cifrasDe(delMes.filter(r => r.filialId === f.id)), cifrasDe(previo.filter(r => r.filialId === f.id)))).join('');
+    const porGrupo = gruposOrdenados(config).map(g => {
+        const rs = delMes.filter(r => r.grupoId === g.id);
+        const eq = rs.reduce((a, r) => { const c = conteo(r.equipo); a.si += c.asistio; a.n += r.equipo.length; return a; }, { si: 0, n: 0 });
+        return fila(`${g.nombre} · ${g.lider}`, cifrasDe(rs), cifrasDe(previo.filter(r => r.grupoId === g.id)), `<td class="num">${eq.n ? Math.round(100 * eq.si / eq.n) + '%' : '—'}</td>`);
+    }).join('');
+    const sinReporte = gruposOrdenados(config).filter(g => !delMes.some(r => r.grupoId === g.id));
+    const personas = delMes.flatMap(r => r.personas.map(p => ({ ...p, mision: r.mision, fecha: r.fecha })));
+    const pendientes = oracion.filter(o => o.estado === 'activa');
+    const [y, m] = ym.split('-').map(Number);
+    const finMesSig = new Date(y, m + 1, 0).toISOString().slice(0, 10);
+    const proximas = todos.filter(r => r.proximaFecha && r.proximaFecha > `${ym}-31` && r.proximaFecha <= finMesSig).sort((a, b) => a.proximaFecha.localeCompare(b.proximaFecha));
+    const cifra = (v, t, d, cls = '') => `<div class="cifra ${cls}"><b>${v}</b><span>${t}</span><span style="display:block;margin-top:2px">${d} <span class="muted">vs ${esc(nombreMes(ant))}</span></span></div>`;
+    const cuerpo = `${membrete(config.ajustes, 'Departamento de Misiones')}
+<h1>Informe mensual de misiones</h1>
+<p class="meta">${esc(nombreMes(ym, true).replace(/^./, c => c.toUpperCase()))} · comparado con ${esc(nombreMes(ant, true))}</p>
+<div class="cifras evitar">
+${cifra(A.n, 'Visitas realizadas', delta(A.n, B.n))}
+${cifra(A.total, 'Personas alcanzadas', delta(A.total, B.total), 'total')}
+${cifra(A.nuevos, 'Personas nuevas', delta(A.nuevos, B.nuevos))}
+${cifra(A.decisiones, 'Decisiones de fe', delta(A.decisiones, B.decisiones))}
+</div>
+<p class="meta">Adultos ${A.adultos} · Niños ${A.ninos} · Aceptaron a Cristo ${A.acepto} · Reconciliaciones ${A.reconcilio} · Quieren bautizarse ${A.bautismo} · Ofrendas ${esc(fmtDinero(A.ofrenda))} (${delta(A.ofrenda, B.ofrenda, true)})</p>
+${sinReporte.length ? `<p class="texto" style="border-color:#b93a2b">Sin reportes este mes: ${esc(sinReporte.map(g => g.nombre + ' (' + g.lider + ')').join(', '))}</p>` : ''}
+<div class="evitar"><h2>Por filial</h2><table><thead><tr><th>Filial</th><th class="num">Visitas</th><th class="num">Asistentes</th><th>vs mes anterior</th><th class="num">Nuevos</th><th class="num">Decisiones</th><th class="num">Ofrenda</th></tr></thead><tbody>${porFilial}</tbody></table></div>
+<div class="evitar"><h2>Por grupo misionero</h2><table><thead><tr><th>Grupo</th><th class="num">Reportes</th><th class="num">Asistentes</th><th>vs mes anterior</th><th class="num">Nuevos</th><th class="num">Decisiones</th><th class="num">Ofrenda</th><th class="num">Equipo</th></tr></thead><tbody>${porGrupo}</tbody></table></div>
+<div class="evitar"><h2>Personas nuevas y decisiones de fe (${personas.length})</h2>${tablaPersonas(personas, true)}</div>
+<div class="evitar"><h2>Peticiones de oración pendientes (${pendientes.length})</h2>${pendientes.length ? `<table><thead><tr><th>Nombre</th><th>Necesidad</th><th>Filial</th><th>Desde</th></tr></thead><tbody>${pendientes.map(o => `<tr><td>${esc(o.nombre)}</td><td>${esc(o.necesidad)}</td><td>${esc(o.mision)}</td><td>${esc(fmtFecha(o.creada))}</td></tr>`).join('')}</tbody></table>` : '<p class="texto vacio">No hay peticiones pendientes.</p>'}</div>
+<div class="evitar"><h2>Visitas programadas para ${esc(nombreMes(finMesSig.slice(0, 7), true))}</h2>${proximas.length ? `<table><thead><tr><th>Fecha</th><th>Grupo</th><th>Filial</th><th>Actividad</th></tr></thead><tbody>${proximas.map(r => `<tr><td>${esc(fmtFecha(r.proximaFecha))}</td><td>${esc(r.grupo)}</td><td>${esc(r.mision)}</td><td>${esc(r.actividadProgramada || '—')}</td></tr>`).join('')}</tbody></table>` : '<p class="texto vacio">No hay visitas programadas.</p>'}</div>
+<div class="salto"><h2>Detalle de reportes del mes</h2><table><thead><tr><th>Fecha</th><th>Grupo</th><th>Filial</th><th>Actividad</th><th class="num">Asistentes</th><th class="num">Nuevos</th><th class="num">Ofrenda</th><th>Revisado</th></tr></thead><tbody>
+${delMes.map(r => `<tr><td>${esc(fmtFecha(r.fecha))}</td><td>${esc(r.grupo)}</td><td>${esc(r.mision)}</td><td>${esc(r.tipo)}</td><td class="num">${r.total}</td><td class="num">${r.personas.length}</td><td class="num">${esc(fmtDinero(r.ofrenda))}</td><td>${r.revision ? 'Sí' : 'No'}</td></tr>`).join('') || '<tr><td colspan="8" class="vacio">Sin reportes este mes</td></tr>'}</tbody></table></div>`;
+    abrirVentana('Informe mensual', documento(`Informe mensual ${ym}`, cuerpo, config.ajustes));
+}
+
+// ---------------------------------------------------------------- Excel (.xlsx) con varias hojas
+function cargarXLSX() {
+    if (window.XLSX) return Promise.resolve(window.XLSX);
+    return new Promise((res, rej) => {
+        const s = document.createElement('script');
+        s.src = 'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js';
+        s.onload = () => res(window.XLSX); s.onerror = () => rej(new Error('sin xlsx'));
+        document.head.appendChild(s);
+    });
+}
+
+export async function excel(reportes, config, oracion = [], nombreArchivo = 'reportes-misioneros.xlsx') {
+    let XLSX;
+    try { XLSX = await cargarXLSX(); } catch { csv(reportes, nombreArchivo.replace(/\.xlsx$/, '.csv')); return 'csv'; }
+    const hojaReportes = reportes.map(r => {
+        const c = conteo(r.equipo), cp = contarPersonas(r.personas);
+        return {
+            Fecha: r.fecha, Grupo: r.grupo, Encargado: r.lider, Filial: r.mision, 'Pastor de filial': r.pastorFilial, Actividad: r.tipo,
+            Predicador: r.predicador || '', Tema: r.tema || '', 'Cita bíblica': r.cita || '',
+            Adultos: r.adultos, Niños: r.ninos, Total: r.total, 'Primera vez': cp.nuevo, 'Aceptaron a Cristo': cp.acepto, Reconciliaciones: cp.reconcilio, 'Quieren bautizarse': cp.bautismo,
+            Ofrenda: r.ofrenda, 'Equipo asistió': c.asistio, 'Equipo faltó': c.falta, 'Equipo con permiso': c.permiso,
+            'Actividad realizada': r.actividadRealizada || '', 'Próxima visita': r.proximaFecha || '', 'Actividad programada': r.actividadProgramada || '',
+            'Visitas realizadas': r.visitasRealizadas || '', 'Hermanos enfermos y oración': textoOracion(r) || '', Observaciones: r.observaciones || '',
+            Revisado: r.revision ? 'Sí' : 'No', 'Comentario del administrador': r.revision?.comentario || ''
+        };
+    });
+    const hojaPersonas = reportes.flatMap(r => r.personas.map(p => ({ Fecha: r.fecha, Filial: r.mision, Grupo: r.grupo, Nombre: p.nombre, Teléfono: p.telefono || '', Registro: TIPOS_PERSONA[p.tipo] || p.tipo })));
+    const hojaEquipo = gruposOrdenados(config).flatMap(g => asistenciaEquipo(reportes.filter(r => r.grupoId === g.id), g).filter(x => x.n || !x.antiguo)
+        .map(x => ({ Grupo: g.nombre, Integrante: x.nombre, Asistió: x.asistio, Faltó: x.falta, Permiso: x.permiso, '% asistencia': x.pct === null ? '' : x.pct / 100 })));
+    const hojaOracion = oracion.map(o => ({ Nombre: o.nombre, Necesidad: o.necesidad, Filial: o.mision, Grupo: config.grupos[o.grupoId]?.nombre || '', Estado: ESTADOS_ORACION[o.estado] || o.estado, Desde: (o.creada || '').slice(0, 10), Actualizado: (o.actualizada || '').slice(0, 10) }));
+    const libro = XLSX.utils.book_new();
+    const agregar = (datos, nombre, anchos) => {
+        const h = XLSX.utils.json_to_sheet(datos.length ? datos : [{ ' ': 'Sin datos' }]);
+        h['!cols'] = anchos.map(w => ({ wch: w }));
+        if (datos.length) h['!autofilter'] = { ref: h['!ref'] };
+        XLSX.utils.book_append_sheet(libro, h, nombre);
+        return h;
+    };
+    const hr = agregar(hojaReportes, 'Reportes', [11, 12, 22, 12, 18, 16, 20, 22, 14, 8, 8, 8, 10, 10, 10, 10, 9, 9, 9, 9, 40, 12, 40, 40, 40, 40, 9, 30]);
+    Object.keys(hr).forEach(k => { if (/^Q\d+$/.test(k) && typeof hr[k].v === 'number') hr[k].z = '"$"#,##0.00'; });
+    agregar(hojaPersonas, 'Personas y decisiones', [11, 12, 12, 26, 12, 20]);
+    const he = agregar(hojaEquipo, 'Asistencia del equipo', [12, 26, 9, 9, 9, 13]);
+    Object.keys(he).forEach(k => { if (/^F\d+$/.test(k) && typeof he[k].v === 'number') he[k].z = '0%'; });
+    agregar(hojaOracion, 'Oración', [24, 36, 12, 12, 18, 11, 11]);
+    XLSX.writeFile(libro, nombreArchivo);
+    return 'xlsx';
 }
 
 export { conteo, nombreMes };
