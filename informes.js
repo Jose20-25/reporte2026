@@ -5,7 +5,7 @@ const ORIGEN = location.href.replace(/[^/]*$/, '');
 const conteo = equipo => equipo.reduce((c, m) => (c[m.estado] = (c[m.estado] || 0) + 1, c), { asistio: 0, falta: 0, permiso: 0 });
 
 const ESTILO = `
-@page { size: letter; margin: 14mm 14mm 16mm; }
+@page { size: letter; margin: 12mm 13mm 14mm; @bottom-right { content: "Página " counter(page) " de " counter(pages); font: 8pt Arial, sans-serif; color: #8a9a92; } }
 * { box-sizing: border-box; }
 body { margin: 0; font: 10.5pt/1.45 "Atkinson Hyperlegible", "Segoe UI", Arial, sans-serif; color: #16261f; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 .barra { position: sticky; top: 0; display: flex; gap: 8px; justify-content: center; padding: 10px; background: #16261f; }
@@ -40,12 +40,43 @@ th { background: #eef3ef; font-weight: 700; color: #1f3a2e; }
 .pie { margin-top: 18px; padding-top: 6px; border-top: 1px solid #d5ded8; color: #8a9a92; font-size: 8.5pt; display: flex; justify-content: space-between; }
 .salto { break-before: page; }
 .fotos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-.fotos img { width: 100%; height: 150px; object-fit: cover; border-radius: 6px; }
+.fotos img { width: 100%; height: 118px; object-fit: cover; border-radius: 6px; }
 .sube { color: #1d6b40; font-weight: 700; } .baja { color: #9b2c20; font-weight: 700; }
 .evitar { break-inside: avoid; }
 .num { text-align: right; font-variant-numeric: tabular-nums; }
 .barra-pct { height: 8px; background: #e6ece8; border-radius: 4px; overflow: hidden; min-width: 60px; }
 .barra-pct i { display: block; height: 100%; background: #2f6b4f; }
+
+.titulo { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; margin: 12px 0 8px; }
+.titulo h1 { margin: 0; }
+.titulo .meta { margin: 2px 0 0; }
+.folio { text-align: right; color: #51635a; font-size: 9pt; display: grid; gap: 4px; justify-items: end; }
+.sello-rev { display: inline-block; padding: 2px 10px; border: 1.5px solid #2f8a57; border-radius: 4px; color: #1d6b40; font-weight: 700; font-size: 8.5pt; letter-spacing: .04em; transform: rotate(-3deg); }
+.ficha { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0; margin: 0 0 10px; border: 1px solid #d5ded8; border-radius: 6px; overflow: hidden; }
+.ficha div { padding: 6px 9px; border-right: 1px solid #e3eae5; border-bottom: 1px solid #e3eae5; }
+.ficha dt { font-size: 8pt; color: #51635a; }
+.ficha dd { margin: 1px 0 0; font-weight: 700; color: #16261f; font-size: 10pt; }
+.cifras.seis { grid-template-columns: repeat(6, 1fr); gap: 6px; margin: 0 0 4px; }
+.cifras.seis .cifra { padding: 6px 8px; }
+.cifras.seis .cifra b { font-size: 15pt; }
+.cifras.seis .cifra span { font-size: 8pt; line-height: 1.2; display: block; }
+h2 small { font: 400 9pt "Atkinson Hyperlegible", Arial, sans-serif; color: #51635a; }
+.dos { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-items: start; }
+table.equipo td { padding: 3px 7px; font-size: 9.5pt; }
+table.equipo td:last-child { width: 78px; text-align: center; }
+table.equipo small { color: #51635a; }
+.est { min-width: 64px; font-size: 8.5pt; }
+.texto { padding: 6px 10px; min-height: 0; }
+.comentario { border-left-color: #2f8a57; background: #eef7f1; }
+.anexo { margin-top: 22px; }
+.anexo .fotos img { height: 170px; }
+.vacio-lista { font-size: 9pt; font-style: italic; margin-top: 8px; }
+.firmas { margin-top: 28px; }
+h2 { margin: 12px 0 5px; }
+thead { display: table-header-group; }
+tr { break-inside: avoid; }
+@media (max-width: 640px) { .ficha { grid-template-columns: 1fr 1fr; } .cifras.seis { grid-template-columns: repeat(3, 1fr); } .dos { grid-template-columns: 1fr; } }
+@media print { .ficha { grid-template-columns: repeat(4, 1fr); } .cifras.seis { grid-template-columns: repeat(6, 1fr); } .dos { grid-template-columns: 1fr 1fr; } }
 @media print { .barra { display: none; } .hoja { padding: 0; } }
 `;
 
@@ -90,51 +121,46 @@ function cuerpoReporte(r, config, fotos = []) {
     const grupo = config.grupos[r.grupoId] || {};
     const c = conteo(r.equipo);
     const cp = contarPersonas(r.personas);
-    const filas = r.equipo.map(m => `<tr><td>${esc(m.nombre)}${m.rol === 'lider' ? ' <b>(encargado)</b>' : ''}</td><td><span class="est ${ESTADOS[m.estado]?.clase || ''}">${esc(ESTADOS[m.estado]?.texto || m.estado)}</span></td></tr>`).join('');
+    const decisiones = cp.acepto + cp.reconcilio + cp.bautismo;
+    const pastor = r.pastorFilial || filial.pastor || '';
+    const dato = (t, v) => v ? `<div><dt>${t}</dt><dd>${esc(v)}</dd></div>` : '';
+    const textos = [['Actividad realizada', r.actividadRealizada], ['Próxima actividad', [r.proximaFecha ? fmtFecha(r.proximaFecha, true) : '', r.actividadProgramada].filter(Boolean).join(' · ')],
+        ['Visitas realizadas a hermanos', r.visitasRealizadas], ['Hermanos enfermos y peticiones de oración', textoOracion(r)], ['Observaciones', r.observaciones]];
+    const llenos = textos.filter(([, v]) => v && String(v).trim());
+    const vacios = textos.filter(([, v]) => !(v && String(v).trim())).map(([t]) => t.toLowerCase());
+    const mitad = Math.ceil(r.equipo.length / 2);
+    const colEquipo = lista => `<table class="equipo"><tbody>${lista.map(m => `<tr><td>${esc(m.nombre)}${m.rol === 'lider' ? ' <small>(encargado)</small>' : ''}</td><td><span class="est ${ESTADOS[m.estado]?.clase || ''}">${esc(ESTADOS[m.estado]?.corto || m.estado)}</span></td></tr>`).join('')}</tbody></table>`;
     return `${membrete(config.ajustes, 'Departamento de Misiones', filial.logo)}
-<h1>Informe de visita misionera</h1>
-<p class="meta">Filial ${esc(r.mision)} · ${esc(fmtFecha(r.fecha, true))}${r.revision ? ' · Revisado por ' + esc(r.revision.por) : ''}</p>
-<table class="datos evitar">
-<tr><td>Grupo misionero</td><td>${esc(r.grupo)}</td></tr>
-<tr><td>Encargado del grupo</td><td>${esc(r.lider)}</td></tr>
-<tr><td>Filial visitada</td><td>${esc(r.mision)}</td></tr>
-<tr><td>Pastor de la filial</td><td>${esc(r.pastorFilial || filial.pastor || '—')}</td></tr>
-<tr><td>Tipo de actividad</td><td>${esc(r.tipo)}</td></tr>
-<tr><td>Fecha de la actividad</td><td>${esc(fmtFecha(r.fecha, true))}</td></tr>
-${r.predicador ? `<tr><td>Predicador</td><td>${esc(r.predicador)}</td></tr>` : ''}
-${r.tema || r.cita ? `<tr><td>Tema y cita bíblica</td><td>${esc([r.tema, r.cita].filter(Boolean).join(' — '))}</td></tr>` : ''}
-<tr><td>Ofrenda recolectada</td><td>${esc(fmtDinero(r.ofrenda))}</td></tr>
-${r.proximaFecha ? `<tr><td>Próxima visita</td><td>${esc(fmtFecha(r.proximaFecha, true))}</td></tr>` : ''}
-</table>
-<h2>Asistencia en la filial</h2>
-<div class="cifras evitar">
-<div class="cifra"><b>${r.adultos}</b><span>Adultos</span></div>
-<div class="cifra"><b>${r.ninos}</b><span>Niños</span></div>
-<div class="cifra total"><b>${r.total}</b><span>Total de asistentes</span></div>
-<div class="cifra"><b>${c.asistio}/${r.equipo.length}</b><span>Equipo presente</span></div>
+<div class="titulo">
+  <div><h1>Informe de visita misionera</h1><p class="meta">Filial ${esc(r.mision)} · ${esc(fmtFecha(r.fecha, true))}</p></div>
+  <div class="folio">${r.id ? `Folio <b>${esc(String(r.id).slice(0, 6).toUpperCase())}</b>` : ''}${r.revision ? `<span class="sello-rev">Revisado</span>` : ''}</div>
 </div>
-<div class="evitar"><h2>Personas nuevas y decisiones de fe</h2>
-<div class="cifras">
-<div class="cifra"><b>${cp.nuevo}</b><span>Primera vez</span></div>
-<div class="cifra"><b>${cp.acepto}</b><span>Aceptaron a Cristo</span></div>
-<div class="cifra"><b>${cp.reconcilio}</b><span>Reconciliaciones</span></div>
-<div class="cifra"><b>${cp.bautismo}</b><span>Quieren bautizarse</span></div>
-</div>${tablaPersonas(r.personas)}</div>
-<h2>Asistencia del equipo misionero</h2>
-<table class="evitar"><thead><tr><th>Integrante</th><th style="width:130px">Estado</th></tr></thead><tbody>${filas || '<tr><td colspan="2" class="vacio">Sin lista de asistencia</td></tr>'}</tbody></table>
-<p class="meta" style="margin-top:6px">Asistieron ${c.asistio} · Faltaron ${c.falta} · Con permiso ${c.permiso}</p>
-<div class="evitar"><h2>Actividad realizada</h2>${parrafo(r.actividadRealizada)}</div>
-<div class="evitar"><h2>Actividad programada</h2>${parrafo(r.actividadProgramada)}</div>
-<div class="evitar"><h2>Visitas realizadas a hermanos</h2>${parrafo(r.visitasRealizadas)}</div>
-<div class="evitar"><h2>Hermanos enfermos o con necesidad de oración</h2>${parrafo(textoOracion(r))}</div>
-<div class="evitar"><h2>Observaciones</h2>${parrafo(r.observaciones)}</div>
-${r.revision?.comentario ? `<div class="evitar"><h2>Comentario del administrador</h2>${parrafo(r.revision.comentario)}</div>` : ''}
-${fotos.length ? `<div class="evitar"><h2>Fotos de la actividad</h2><div class="fotos">${fotos.map(f => `<img src="${f}" alt="">`).join('')}</div></div>` : ''}
+<dl class="ficha evitar">
+  ${dato('Grupo misionero', r.grupo)}${dato('Encargado', r.lider)}${dato('Filial visitada', r.mision)}${dato('Pastor de la filial', pastor || '—')}
+  ${dato('Actividad', r.tipo)}${dato('Predicador', r.predicador)}${dato('Tema', r.tema)}${dato('Cita bíblica', r.cita)}
+</dl>
+<div class="cifras seis evitar">
+  <div class="cifra"><b>${r.adultos}</b><span>Adultos</span></div>
+  <div class="cifra"><b>${r.ninos}</b><span>Niños</span></div>
+  <div class="cifra total"><b>${r.total}</b><span>Asistentes</span></div>
+  <div class="cifra"><b>${r.personas.length}</b><span>Personas nuevas y decisiones</span></div>
+  <div class="cifra"><b>${esc(fmtDinero(r.ofrenda))}</b><span>Ofrenda</span></div>
+  <div class="cifra"><b>${c.asistio}/${r.equipo.length}</b><span>Equipo presente</span></div>
+</div>
+${r.personas.length ? `<div class="evitar"><h2>Personas nuevas y decisiones de fe</h2>
+<p class="meta">${Object.entries(TIPOS_PERSONA).filter(([k]) => cp[k]).map(([k, t]) => `${t}: <b>${cp[k]}</b>`).join(' · ')}${decisiones ? ` · Total de decisiones: <b>${decisiones}</b>` : ''}</p>
+${tablaPersonas(r.personas)}</div>` : ''}
+<div class="evitar"><h2>Equipo misionero <small>· asistieron ${c.asistio}, faltaron ${c.falta}, con permiso ${c.permiso}</small></h2>
+<div class="dos">${colEquipo(r.equipo.slice(0, mitad))}${colEquipo(r.equipo.slice(mitad))}</div></div>
+${llenos.map(([t, v]) => `<div class="evitar"><h2>${t}</h2><p class="texto">${esc(v)}</p></div>`).join('')}
+${vacios.length ? `<p class="meta vacio-lista">Sin información registrada en: ${esc(vacios.join(', '))}.</p>` : ''}
+${r.revision?.comentario ? `<div class="evitar"><h2>Comentario del administrador</h2><p class="texto comentario">${esc(r.revision.comentario)}<br><small>— ${esc(r.revision.por)}, ${esc(fmtFecha(r.revision.fecha))}</small></p></div>` : ''}
 <div class="firmas evitar">
 <div>${esc(r.lider)}<small>Encargado del ${esc(grupo.nombre || r.grupo)}</small></div>
-<div>${esc(r.pastorFilial || filial.pastor || '') || '&nbsp;'}<small>Pastor de la filial</small></div>
+<div>${esc(pastor) || '&nbsp;'}<small>Pastor de la filial</small></div>
 <div>&nbsp;<small>Recibido por</small></div>
-</div>`;
+</div>
+${fotos.length ? `<div class="evitar anexo"><h2>Anexo: fotos de la actividad</h2><div class="fotos">${fotos.map(f => `<img src="${f}" alt="">`).join('')}</div></div>` : ''}`;
 }
 
 export function pdfReporte(r, config, fotos = []) {
