@@ -26,14 +26,14 @@
                 <div class="rejilla c2">
                     <label class="campo"><span>Nombre que se mostrará</span><input id="aNombre" value="Administrador" required maxlength="60"></label>
                     <label class="campo"><span>Usuario</span><input id="aUsuario" value="administrador" required pattern="[a-z0-9_]{3,30}" autocapitalize="none"><small>Solo minúsculas, números y guion bajo.</small></label>
-                    <label class="campo"><span>Contraseña nueva</span><input id="aPass" type="password" required minlength="8" autocomplete="new-password"><small>Mínimo 8 caracteres. No uses la contraseña anterior.</small></label>
-                    <label class="campo"><span>Repite la contraseña</span><input id="aPass2" type="password" required minlength="8" autocomplete="new-password"></label>
+                    <label class="campo"><span>Contraseña</span><input id="aPass" type="password" required minlength="8" autocomplete="new-password" value="admin2026"><small>La misma de antes. Mínimo 8 caracteres.</small></label>
+                    <label class="campo"><span>Repite la contraseña</span><input id="aPass2" type="password" required minlength="8" autocomplete="new-password" value="admin2026"></label>
                 </div>
             </section>
 
             <section class="panel">
                 <h2>Cuentas de los grupos</h2>
-                <p class="muted" style="margin:6px 0 18px">Te proponemos contraseñas nuevas porque las anteriores quedaron publicadas en el código. Anótalas y compártelas con cada encargado. Puedes cambiarlas después desde el panel.</p>
+                <p class="muted" style="margin:6px 0 18px">Se crean con los mismos usuarios y contraseñas de antes, así nadie tiene que aprender una nueva. Puedes cambiarlas después desde el panel.</p>
                 <div class="tabla-wrap">
                     <table class="tabla">
                         <thead><tr><th>Crear</th><th>Nombre</th><th>Usuario</th><th>Contraseña</th><th>Grupo</th></tr></thead>
@@ -59,11 +59,10 @@
             $('#formConfig').classList.remove('oculto');
         }
 
-        const clave = base => base + Math.floor(1000 + crypto.getRandomValues(new Uint32Array(1))[0] % 9000);
-        const propuestos = [
-            { nombre: 'Pastor Denis', usuario: 'pastor_denis', grupoId: 'sauce' },
-            { nombre: 'Pastor Cesar', usuario: 'pastor_cesar', grupoId: 'pital' },
-            { nombre: 'Damaris de Nolasco', usuario: 'damaris_mayora', grupoId: 'tekera' }
+                const propuestos = [
+            { nombre: 'Pastor Denis', usuario: 'pastor_denis', password: 'denis2027', grupoId: 'sauce' },
+            { nombre: 'Pastor Cesar', usuario: 'pastor_cesar', password: 'cesar2027', grupoId: 'pital' },
+            { nombre: 'Damaris Mayora', usuario: 'damaris_mayora', password: 'damaris2027', grupoId: 'tekera' }
         ];
         $('#filasGrupos').innerHTML = propuestos.map((p, i) => {
             const g = CONFIG_INICIAL.grupos[p.grupoId];
@@ -71,7 +70,7 @@
                 <td><input type="checkbox" checked aria-label="Crear cuenta ${i + 1}"></td>
                 <td><input class="input" data-k="nombre" value="${esc(p.nombre)}" aria-label="Nombre"></td>
                 <td><input class="input" data-k="usuario" value="${esc(p.usuario)}" aria-label="Usuario" autocapitalize="none"></td>
-                <td><input class="input" data-k="password" value="${esc(clave(p.grupoId))}" aria-label="Contraseña"></td>
+                <td><input class="input" data-k="password" value="${esc(p.password)}" aria-label="Contraseña"></td>
                 <td>${esc(g.nombre)} · ${esc(g.lider)}</td></tr>`;
         }).join('');
 

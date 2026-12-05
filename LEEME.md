@@ -34,14 +34,20 @@ Hazlos en este orden y sin dejar pasar mucho tiempo entre el paso 2 y el paso 4.
 
 3. **Abrir** `https://reporte2027.web.app/configurar.html`
 
-4. **Crear tu cuenta de administrador** y las cuentas de los tres grupos. El sistema propone contraseñas nuevas:
-   anótalas y compártelas con cada encargado. Las contraseñas anteriores (`admin2026`, `denis2027`, etc.) ya no sirven.
+4. **Crear las cuentas** con el botón *Crear cuentas y terminar*. Ya vienen llenas con los mismos usuarios y contraseñas de antes:
+
+   | Usuario | Contraseña | Grupo |
+   |---|---|---|
+   | administrador | admin2026 | Administrador |
+   | pastor_denis | denis2027 | Grupo N°1 |
+   | pastor_cesar | cesar2027 | Grupo N°2 |
+   | damaris_mayora | damaris2027 | Grupo N°3 |
 
 5. Entra al panel. Los reportes anteriores se actualizan solos la primera vez que abres el panel.
 
 ## Probar sin internet (modo demostración)
 
-Abre `index.html?demo=1`. Usuarios: `admin`, `pastor_denis`, `pastor_cesar` o `damaris`, contraseña `demo123`.
+Abre `index.html?demo=1`. Usa los mismos usuarios y contraseñas de la tabla de arriba.
 Los datos de prueba se guardan solo en ese navegador. Para salir del modo demo abre `index.html?demo=0`.
 
 ## Seguridad

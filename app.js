@@ -247,10 +247,10 @@ function crearBackendDemo() {
         st = {
             config: JSON.parse(JSON.stringify(CONFIG_INICIAL)),
             usuarios: {
-                u0: { usuario: 'admin', nombre: 'Administrador', rol: 'administrador', grupoId: '', activo: true, password: 'demo123' },
-                u1: { usuario: 'pastor_denis', nombre: 'Pastor Denis', rol: 'lider', grupoId: 'sauce', activo: true, password: 'demo123' },
-                u2: { usuario: 'pastor_cesar', nombre: 'Pastor Cesar', rol: 'lider', grupoId: 'pital', activo: true, password: 'demo123' },
-                u3: { usuario: 'damaris', nombre: 'Damaris de Nolasco', rol: 'lider', grupoId: 'tekera', activo: true, password: 'demo123' }
+                u0: { usuario: 'administrador', nombre: 'Administrador', rol: 'administrador', grupoId: '', activo: true, password: 'admin2026' },
+                u1: { usuario: 'pastor_denis', nombre: 'Pastor Denis', rol: 'lider', grupoId: 'sauce', activo: true, password: 'denis2027' },
+                u2: { usuario: 'pastor_cesar', nombre: 'Pastor Cesar', rol: 'lider', grupoId: 'pital', activo: true, password: 'cesar2027' },
+                u3: { usuario: 'damaris_mayora', nombre: 'Damaris Mayora', rol: 'lider', grupoId: 'tekera', activo: true, password: 'damaris2027' }
             },
             reportes: {}
         };
