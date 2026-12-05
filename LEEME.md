@@ -1,0 +1,58 @@
+# Reportes Misioneros — Iglesia Refugio de Jehová
+
+Sistema para que los grupos misioneros reporten sus visitas a las filiales (El Sauce, El Pital, La Tekera…) desde el celular, incluso sin señal.
+
+## Páginas
+
+| Archivo | Para qué sirve |
+|---|---|
+| `index.html` | Inicio de sesión |
+| `grupo.html` | Encargados de grupo: nuevo reporte, historial, PDF, WhatsApp y asistencia del equipo |
+| `admin.html` | Administrador: resumen con gráficas, reportes con filtros, PDF/Excel, grupos, filiales, usuarios y ajustes |
+| `configurar.html` | Configuración inicial (se usa una sola vez) |
+| `app.js` / `informes.js` | Conexión a Firebase, sesión, PDF, Excel y WhatsApp |
+| `sw.js` | Permite abrir la app sin conexión |
+
+Las páginas viejas (`dashboard-admin.html`, `reporte-grupo.html`, `reportes-misiones.html`) solo redirigen a las nuevas.
+Los archivos anteriores quedaron en `_archivo_antiguo/` (no se publican).
+
+## Pasos para publicar (una sola vez)
+
+Hazlos en este orden y sin dejar pasar mucho tiempo entre el paso 2 y el paso 4.
+
+1. **Activar el inicio de sesión con contraseña en Firebase**
+   Entra a https://console.firebase.google.com → proyecto **reporte2027** → *Authentication* → *Comenzar* →
+   pestaña *Sign-in method* → *Correo electrónico/contraseña* → **Habilitar** → Guardar.
+   (Los usuarios no necesitan correo real; el sistema lo maneja por dentro.)
+
+2. **Publicar la página y las reglas de seguridad**
+   En PowerShell, dentro de esta carpeta:
+   ```
+   firebase deploy --project reporte2027 --only "hosting,firestore:rules"
+   ```
+   o ejecuta `deploy.ps1`.
+
+3. **Abrir** `https://reporte2027.web.app/configurar.html`
+
+4. **Crear tu cuenta de administrador** y las cuentas de los tres grupos. El sistema propone contraseñas nuevas:
+   anótalas y compártelas con cada encargado. Las contraseñas anteriores (`admin2026`, `denis2027`, etc.) ya no sirven.
+
+5. Entra al panel. Los reportes anteriores se actualizan solos la primera vez que abres el panel.
+
+## Probar sin internet (modo demostración)
+
+Abre `index.html?demo=1`. Usuarios: `admin`, `pastor_denis`, `pastor_cesar` o `damaris`, contraseña `demo123`.
+Los datos de prueba se guardan solo en ese navegador. Para salir del modo demo abre `index.html?demo=0`.
+
+## Seguridad
+
+- Las contraseñas ya no están en el código. Las maneja Firebase Authentication.
+- Cada encargado solo puede ver, crear y eliminar reportes de su grupo.
+- Solo el administrador cambia grupos, filiales, usuarios y contraseñas.
+- Para poder cambiar contraseñas de otros desde el panel (sin pagar el plan Blaze), el sistema guarda una copia de la
+  contraseña de cada encargado en la colección `credenciales`, que **solo el administrador puede leer**.
+
+## Sin señal en la filial
+
+El reporte se guarda en el teléfono y se envía solo cuando vuelve la conexión. En la lista aparece como
+"Pendiente de envío" hasta que llega al sistema. Lo que se va escribiendo en el formulario también se guarda como borrador.

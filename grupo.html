@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#1f3a2e">
+    <link rel="manifest" href="manifest.json">
+    <link rel="icon" href="logo/icono-192.png">
+    <title>Mi grupo · Reportes Misioneros</title>
+    <link rel="stylesheet" href="estilos.css">
+</head>
+<body>
+    <div class="aviso-red">Sin conexión. Los reportes se guardan en el teléfono y se envían al volver la señal.</div>
+    <header class="barra-sup">
+        <div class="marca"><img src="logo/Central.png" alt=""><div><b id="tGrupo">Mi grupo</b><small id="tLider"></small></div></div>
+        <a id="volverAdmin" class="btn btn-sec btn-chico oculto" href="admin.html">Panel</a>
+        <button id="btnCuenta" class="btn btn-sec btn-chico" type="button">Mi cuenta</button>
+    </header>
+
+    <main class="contenedor">
+        <nav class="pestanas inferior" role="tablist" aria-label="Secciones">
+            <button role="tab" aria-selected="true" data-tab="nuevo"><span class="ico" aria-hidden="true">📝</span>Nuevo reporte</button>
+            <button role="tab" aria-selected="false" data-tab="reportes"><span class="ico" aria-hidden="true">📋</span>Reportes</button>
+            <button role="tab" aria-selected="false" data-tab="equipo"><span class="ico" aria-hidden="true">👥</span>Equipo</button>
+        </nav>
+
+        <div id="cargando" class="cargando">Cargando tu grupo…</div>
+
+        <!-- Nuevo reporte -->
+        <section id="tab-nuevo" class="panel oculto" role="tabpanel">
+            <div class="cab-seccion">
+                <div><h1>Nuevo reporte</h1><p id="borradorAviso">Lo que escribas se guarda solo en este teléfono hasta que envíes el reporte.</p></div>
+            </div>
+            <form id="formRep" novalidate>
+                <div class="bloque">
+                    <h3>¿Qué filial visitaron?</h3>
+                    <p class="muted">Toca la filial donde se realizó la actividad.</p>
+                    <div id="filiales" class="filiales-sel" role="radiogroup" aria-label="Filial visitada"></div>
+                </div>
+
+                <div class="bloque">
+                    <h3>Datos de la actividad</h3>
+                    <p class="muted">&nbsp;</p>
+                    <div class="rejilla c2">
+                        <label class="campo"><span>Fecha</span><input type="date" id="fecha" name="fecha" required></label>
+                        <label class="campo"><span>Tipo de actividad</span>
+                            <select id="tipo" name="tipo" required>
+                                <option value="">Selecciona…</option>
+                                <option>Culto Regular</option><option>Evangelismo</option><option>Visitación</option>
+                                <option>Estudio Bíblico</option><option>Reunión de Oración</option><option>Actividad Especial</option>
+                            </select>
+                        </label>
+                    </div>
+                </div>
+
+                <div class="bloque">
+                    <h3>Asistencia en la filial</h3>
+                    <p class="muted">Cuántas personas de la comunidad asistieron.</p>
+                    <div class="rejilla c3">
+                        <div class="campo"><span id="lAd">Adultos</span>
+                            <div class="contador"><button type="button" data-paso="-1" data-obj="adultos" aria-label="Restar adulto">−</button><input id="adultos" name="adultos" type="number" inputmode="numeric" min="0" value="0" aria-labelledby="lAd"><button type="button" data-paso="1" data-obj="adultos" aria-label="Sumar adulto">+</button></div>
+                        </div>
+                        <div class="campo"><span id="lNi">Niños</span>
+                            <div class="contador"><button type="button" data-paso="-1" data-obj="ninos" aria-label="Restar niño">−</button><input id="ninos" name="ninos" type="number" inputmode="numeric" min="0" value="0" aria-labelledby="lNi"><button type="button" data-paso="1" data-obj="ninos" aria-label="Sumar niño">+</button></div>
+                        </div>
+                        <div class="campo"><span>Total</span><div class="total-grande"><span>Asistentes</span><b id="total">0</b></div></div>
+                    </div>
+                </div>
+
+                <div class="bloque">
+                    <div class="cab-seccion" style="margin-bottom:10px">
+                        <div><h3>Asistencia del equipo</h3><p>Marca quién fue a la misión.</p></div>
+                        <button type="button" id="todosSi" class="btn btn-sec btn-chico">Todos asistieron</button>
+                    </div>
+                    <div id="equipo" class="equipo-lista"></div>
+                    <div id="resumenEq" class="resumen-eq" aria-live="polite"></div>
+                </div>
+
+                <div class="bloque">
+                    <h3>Actividades</h3>
+                    <p class="muted">&nbsp;</p>
+                    <div class="rejilla">
+                        <label class="campo"><span>Actividad realizada</span><textarea name="actividadRealizada" id="actividadRealizada" placeholder="Qué se hizo en esta visita: predicación, alabanza, oración…"></textarea></label>
+                        <label class="campo"><span>Próxima actividad programada</span><textarea name="actividadProgramada" id="actividadProgramada" placeholder="Qué tienen planeado para la próxima visita y cuándo."></textarea></label>
+                    </div>
+                </div>
+
+                <div class="bloque">
+                    <h3>Seguimiento pastoral</h3>
+                    <p class="muted">&nbsp;</p>
+                    <div class="rejilla">
+                        <label class="campo"><span>Visitas realizadas a hermanos</span><textarea name="visitasRealizadas" id="visitasRealizadas" placeholder="Nombre del hermano y motivo de la visita."></textarea></label>
+                        <label class="campo"><span>Hermanos enfermos o con necesidad de oración</span><textarea name="hermanosEnfermos" id="hermanosEnfermos" placeholder="Nombre y necesidad."></textarea></label>
+                    </div>
+                </div>
+
+                <div class="bloque">
+                    <label class="campo"><span>Observaciones</span><textarea name="observaciones" id="observaciones" placeholder="Testimonios, novedades u otros detalles."></textarea></label>
+                </div>
+
+                <p id="errorForm" class="error" role="alert"></p>
+                <div class="envio">
+                    <button type="button" id="limpiar" class="btn btn-sec">Borrar todo</button>
+                    <button type="submit" class="btn btn-pri" id="guardar">Guardar reporte</button>
+                </div>
+            </form>
+        </section>
+
+        <!-- Reportes -->
+        <section id="tab-reportes" class="oculto" role="tabpanel">
+            <div class="cifras" id="cifras"></div>
+            <div class="panel" style="margin-top:18px">
+                <div class="cab-seccion">
+                    <div><h2>Reportes del grupo</h2><p>Toca un reporte para verlo, descargarlo en PDF o enviarlo por WhatsApp.</p></div>
+                    <label class="campo" style="min-width:200px"><span class="sr">Filtrar por filial</span><select id="filtroFilial"><option value="">Todas las filiales</option></select></label>
+                </div>
+                <div id="listaRep" class="lista-rep"></div>
+            </div>
+        </section>
+
+        <!-- Equipo -->
+        <section id="tab-equipo" class="panel oculto" role="tabpanel">
+            <div class="cab-seccion"><div><h2>Equipo misionero</h2><p>Asistencia de cada integrante en todos los reportes del grupo.</p></div></div>
+            <div id="listaEquipo" class="barras-h"></div>
+            <p class="muted pequeno" style="margin-top:18px">Para agregar o quitar integrantes, habla con el administrador.</p>
+        </section>
+    </main>
+
+    <script type="module">
+        import { exigirSesion, normalizarReporte, ordenarReportes, esc, $, $$, fmtFecha, hoyISO, toast, abrirModal, confirmar, mensajeError, marcarConexion, registrarSW, ESTADOS } from './app.js';
+        import { pdfReporte, enviarWhatsApp, asistenciaEquipo, conteo } from './informes.js';
+        marcarConexion(); registrarSW();
+
+        const { api, perfil } = await exigirSesion(['lider', 'administrador']);
+        const esAdmin = perfil.rol === 'administrador';
+        const grupoId = esAdmin ? new URLSearchParams(location.search).get('g') : perfil.grupoId;
+        let config = await api.obtenerConfig();
+        const grupo = config.grupos[grupoId];
+        if (!grupo) {
+            $('#cargando').textContent = esAdmin ? 'Elige un grupo desde el panel.' : 'Tu cuenta no tiene un grupo asignado. Pide al administrador que lo revise.';
+            throw new Error('sin grupo');
+        }
+        if (esAdmin) $('#volverAdmin').classList.remove('oculto');
+        $('#tGrupo').textContent = `${grupo.nombre}`;
+        $('#tLider').textContent = `${grupo.lider}${esAdmin ? ' · viendo como administrador' : ''}`;
+        document.title = `${grupo.nombre} · Reportes Misioneros`;
+        $('#cargando').remove();
+
+        // ---------------- Pestañas
+        function irA(tab) {
+            $$('[data-tab]').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === tab));
+            ['nuevo', 'reportes', 'equipo'].forEach(t => $('#tab-' + t).classList.toggle('oculto', t !== tab));
+            scrollTo({ top: 0 });
+        }
+        $$('[data-tab]').forEach(b => b.addEventListener('click', () => irA(b.dataset.tab)));
+        irA(location.hash === '#reportes' ? 'reportes' : 'nuevo');
+
+        // ---------------- Cuenta
+        $('#btnCuenta').addEventListener('click', () => {
+            const dlg = abrirModal({
+                titulo: 'Mi cuenta',
+                cuerpo: `<p><b>${esc(perfil.nombre)}</b><br><span class="muted">Usuario: ${esc(perfil.usuario)}</span></p>
+                    <form id="fPass" class="rejilla">
+                      <h3>Cambiar mi contraseña</h3>
+                      <label class="campo"><span>Contraseña actual</span><input type="password" name="a" required autocomplete="current-password"></label>
+                      <label class="campo"><span>Contraseña nueva</span><input type="password" name="n" required minlength="6" autocomplete="new-password"><small>Mínimo 6 caracteres.</small></label>
+                      <p class="error" id="ePass"></p>
+                    </form>`,
+                acciones: [
+                    { texto: 'Cerrar sesión', clase: 'btn-sec', onClick: async () => { await api.logout(); location.replace('index.html'); } },
+                    { texto: 'Cambiar contraseña', clase: 'btn-pri', submit: true, form: 'fPass' }
+                ]
+            });
+            $('#fPass', dlg).addEventListener('submit', async e => {
+                e.preventDefault();
+                const f = new FormData(e.target);
+                if (f.get('n').length < 6) { $('#ePass', dlg).textContent = 'La contraseña nueva debe tener al menos 6 caracteres.'; return; }
+                try { await api.cambiarMiPassword(f.get('a'), f.get('n')); dlg.close(); toast('Contraseña cambiada.'); }
+                catch (ex) { $('#ePass', dlg).textContent = mensajeError(ex); }
+            });
+        });
+
+        // ---------------- Formulario
+        const form = $('#formRep');
+        const filialesActivas = config.filiales.filter(f => f.activa !== false);
+        const filialCasa = filialesActivas.find(f => f.mision === grupo.mision) || filialesActivas[0];
+        $('#filiales').innerHTML = filialesActivas.map(f => `
+            <label class="filial-op"><input type="radio" name="filial" value="${esc(f.id)}" required>
+                <img src="${esc(f.logo || 'logo/Central.png')}" alt="" loading="lazy">
+                <b>${esc(f.mision)}</b><small>${esc(f.pastor ? 'Pastor: ' + f.pastor : f.descripcion || '')}</small></label>`).join('') || '<p class="vacio">No hay filiales activas. Avísale al administrador.</p>';
+
+        const miembros = [{ nombre: grupo.lider, rol: 'lider' }, ...grupo.auxiliares.map(a => ({ nombre: a.nombre, rol: 'auxiliar' }))];
+        $('#equipo').innerHTML = miembros.map((m, i) => `
+            <div class="miembro" role="radiogroup" aria-label="${esc(m.nombre)}">
+                <div class="nom">${esc(m.nombre)}${m.rol === 'lider' ? '<small>Encargado del grupo</small>' : ''}</div>
+                <div class="seg">${Object.entries(ESTADOS).map(([k, e]) => `<label><input type="radio" name="m${i}" value="${k}"${k === 'asistio' ? ' checked' : ''}><span class="${e.clase}">${e.corto}</span></label>`).join('')}</div>
+            </div>`).join('');
+
+        const fechaIn = $('#fecha');
+        fechaIn.max = hoyISO();
+
+        function calcular() {
+            const a = Math.max(0, parseInt($('#adultos').value) || 0), n = Math.max(0, parseInt($('#ninos').value) || 0);
+            $('#total').textContent = a + n;
+            const eq = miembros.map((m, i) => form.querySelector(`input[name="m${i}"]:checked`)?.value || 'asistio');
+            const c = { asistio: 0, falta: 0, permiso: 0 }; eq.forEach(x => c[x]++);
+            $('#resumenEq').innerHTML = `<span class="chip si">${c.asistio} asistieron</span><span class="chip no">${c.falta} faltaron</span><span class="chip perm">${c.permiso} con permiso</span>`;
+        }
+        $$('.contador button').forEach(b => b.addEventListener('click', () => {
+            const inp = $('#' + b.dataset.obj);
+            inp.value = Math.max(0, (parseInt(inp.value) || 0) + Number(b.dataset.paso));
+            calcular(); guardarBorrador();
+        }));
+        $('#todosSi').addEventListener('click', () => { $$('#equipo input[value=asistio]').forEach(i => i.checked = true); calcular(); guardarBorrador(); });
+
+        // Borrador automático
+        const KEY = `borrador-${grupoId}`;
+        function leerFormulario() {
+            const f = new FormData(form);
+            const datos = Object.fromEntries([...f.entries()].filter(([k]) => !/^m\d+$/.test(k)));
+            datos.equipo = miembros.map((m, i) => ({ ...m, estado: f.get('m' + i) || 'asistio' }));
+            return datos;
+        }
+        function guardarBorrador() { localStorage.setItem(KEY, JSON.stringify(leerFormulario())); }
+        function aplicar(datos) {
+            form.reset();
+            fechaIn.value = datos?.fecha || hoyISO();
+            const fil = form.querySelector(`input[name=filial][value="${CSS.escape(datos?.filial || filialCasa?.id || '')}"]`);
+            if (fil) fil.checked = true;
+            if (datos) {
+                ['tipo', 'adultos', 'ninos', 'actividadRealizada', 'actividadProgramada', 'visitasRealizadas', 'hermanosEnfermos', 'observaciones'].forEach(k => { if (datos[k] != null && form.elements[k]) form.elements[k].value = datos[k]; });
+                (datos.equipo || []).forEach(m => {
+                    const i = miembros.findIndex(x => x.nombre === m.nombre);
+                    const r = i >= 0 && form.querySelector(`input[name="m${i}"][value="${m.estado}"]`);
+                    if (r) r.checked = true;
+                });
+            }
+            calcular();
+        }
+        let borrador = null;
+        try { borrador = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch {}
+        aplicar(borrador);
+        if (borrador) $('#borradorAviso').textContent = 'Recuperamos el reporte que estabas llenando.';
+        form.addEventListener('input', () => { calcular(); guardarBorrador(); });
+        form.addEventListener('change', () => { calcular(); guardarBorrador(); });
+        $('#limpiar').addEventListener('click', async () => {
+            if (!await confirmar('Borrar el formulario', 'Se perderá lo que has escrito en este reporte.', { boton: 'Borrar', peligro: true })) return;
+            localStorage.removeItem(KEY); aplicar(null);
+        });
+
+        form.addEventListener('submit', async e => {
+            e.preventDefault();
+            const err = $('#errorForm'); err.textContent = '';
+            const d = leerFormulario();
+            const filial = config.filiales.find(f => f.id === d.filial);
+            if (!filial) { err.textContent = 'Elige la filial que visitaron.'; $('#filiales').scrollIntoView({ block: 'center' }); return; }
+            if (!d.fecha) { err.textContent = 'Escribe la fecha de la actividad.'; fechaIn.focus(); return; }
+            if (d.fecha > hoyISO()) { err.textContent = 'La fecha no puede ser futura.'; fechaIn.focus(); return; }
+            if (!d.tipo) { err.textContent = 'Elige el tipo de actividad.'; $('#tipo').focus(); return; }
+            const adultos = Math.max(0, parseInt(d.adultos) || 0), ninos = Math.max(0, parseInt(d.ninos) || 0);
+            if (adultos + ninos === 0 && !await confirmar('¿Nadie asistió?', 'El total de asistentes en la filial es 0. ¿Quieres guardar el reporte así?', { boton: 'Guardar así' })) return;
+            const reporte = {
+                fecha: d.fecha, tipo: d.tipo, adultos, ninos, total: adultos + ninos,
+                actividadRealizada: d.actividadRealizada.trim(), actividadProgramada: d.actividadProgramada.trim(),
+                visitasRealizadas: d.visitasRealizadas.trim(), hermanosEnfermos: d.hermanosEnfermos.trim(), observaciones: d.observaciones.trim(),
+                equipo: d.equipo,
+                asistencia: Object.fromEntries(d.equipo.map(m => [m.rol === 'lider' ? `${m.nombre} (Líder)` : m.nombre, m.estado])),
+                grupo: grupo.nombre, grupoId, lider: grupo.lider,
+                mision: filial.mision, filialId: filial.id, pastorFilial: filial.pastor || '',
+                creadoPorNombre: perfil.nombre, fechaCreacion: new Date().toISOString()
+            };
+            const { id, enviado } = api.crearReporte(reporte);
+            enviado.catch(ex => { console.error(ex); toast('El reporte no se pudo enviar: ' + mensajeError(ex), 'error'); });
+            localStorage.removeItem(KEY);
+            aplicar(null);
+            $('#borradorAviso').textContent = 'Lo que escribas se guarda solo en este teléfono hasta que envíes el reporte.';
+            const r = normalizarReporte({ id, ...reporte }, config);
+            abrirModal({
+                titulo: 'Reporte guardado',
+                cuerpo: `<div class="exito"><div class="sello-ok" aria-hidden="true">✓</div>
+                    <h3>${esc(filial.mision)} · ${esc(fmtFecha(r.fecha, true))}</h3>
+                    <p class="muted" style="margin-top:6px">${navigator.onLine ? 'El reporte ya está en el sistema.' : 'Estás sin señal: el reporte quedó guardado en este teléfono y se enviará solo cuando vuelva la conexión.'}</p></div>`,
+                acciones: [
+                    { texto: 'Descargar PDF', clase: 'btn-sec', onClick: () => pdfReporte(r, config) },
+                    { texto: 'Enviar por WhatsApp', clase: 'btn-wa', onClick: () => enviarWhatsApp(r, config.ajustes.whatsapp) },
+                    { texto: 'Listo', clase: 'btn-pri', onClick: d => { d.close(); irA('reportes'); } }
+                ]
+            });
+        });
+
+        // ---------------- Reportes
+        let reportes = [];
+        config.filiales.forEach(f => $('#filtroFilial').add(new Option(f.mision, f.id)));
+        $('#filtroFilial').addEventListener('change', pintarReportes);
+
+        api.escucharReportes({ grupoId }, lista => {
+            reportes = ordenarReportes(lista.map(r => normalizarReporte(r, config)));
+            pintarReportes(); pintarEquipo();
+        }, ex => { console.error(ex); toast(mensajeError(ex), 'error'); });
+
+        function pintarReportes() {
+            const fil = $('#filtroFilial').value;
+            const lista = reportes.filter(r => !fil || r.filialId === fil);
+            const total = lista.reduce((s, r) => s + r.total, 0);
+            const eq = lista.reduce((a, r) => { const c = conteo(r.equipo); a.si += c.asistio; a.n += r.equipo.length; return a; }, { si: 0, n: 0 });
+            $('#cifras').innerHTML = `
+                <div class="cifra-c"><b>${lista.length}</b><span>Reportes</span></div>
+                <div class="cifra-c destacada"><b>${total}</b><span>Personas alcanzadas</span></div>
+                <div class="cifra-c"><b>${lista.length ? Math.round(total / lista.length) : 0}</b><span>Promedio por visita</span></div>
+                <div class="cifra-c"><b>${eq.n ? Math.round(100 * eq.si / eq.n) : 0}%</b><span>Asistencia del equipo</span></div>`;
+            $('#listaRep').innerHTML = lista.length ? lista.map(r => {
+                const [, m, dd] = r.fecha.split('-');
+                return `<button class="rep" data-id="${esc(r.id)}" type="button">
+                    <div class="dia"><b>${Number(dd)}</b><small>${esc(fmtFecha(r.fecha).split(' ')[1])}</small></div>
+                    <div><h4>${esc(r.mision)}</h4><div class="sub">${esc(r.tipo)} · ${esc(fmtFecha(r.fecha))}</div>
+                        ${r.pendiente ? '<span class="chip pend" style="margin-top:6px">Pendiente de envío</span>' : ''}</div>
+                    <div class="cifra"><b>${r.total}</b><small>asistentes</small></div></button>`;
+            }).join('') : `<div class="vacio"><b>Todavía no hay reportes</b>Cuando guardes tu primer reporte aparecerá aquí.</div>`;
+        }
+        $('#listaRep').addEventListener('click', e => {
+            const b = e.target.closest('.rep'); if (!b) return;
+            verDetalle(reportes.find(r => r.id === b.dataset.id));
+        });
+
+        function verDetalle(r) {
+            if (!r) return;
+            const c = conteo(r.equipo);
+            const bloque = (t, v) => `<h4>${t}</h4><div class="txt">${v ? esc(v) : '<span class="muted">Sin información</span>'}</div>`;
+            abrirModal({
+                titulo: `${r.mision} · ${fmtFecha(r.fecha)}`,
+                cuerpo: `<div class="detalle">
+                    ${r.pendiente ? '<p class="chip pend">Pendiente de envío: se enviará al tener conexión</p>' : ''}
+                    <dl><dt>Actividad</dt><dd>${esc(r.tipo)}</dd><dt>Asistentes</dt><dd>${r.total} (${r.adultos} adultos, ${r.ninos} niños)</dd>
+                    <dt>Pastor filial</dt><dd>${esc(r.pastorFilial || '—')}</dd><dt>Registrado por</dt><dd>${esc(r.creadoPorNombre || r.lider)}</dd></dl>
+                    <h4>Equipo (${c.asistio} de ${r.equipo.length})</h4>
+                    <div class="resumen-eq">${r.equipo.map(m => `<span class="chip ${ESTADOS[m.estado]?.clase || ''}">${esc(m.nombre)}</span>`).join('')}</div>
+                    ${bloque('Actividad realizada', r.actividadRealizada)}${bloque('Actividad programada', r.actividadProgramada)}
+                    ${bloque('Visitas a hermanos', r.visitasRealizadas)}${bloque('Hermanos enfermos', r.hermanosEnfermos)}${bloque('Observaciones', r.observaciones)}
+                </div>`,
+                acciones: [
+                    { texto: 'Eliminar', clase: 'btn-sec', onClick: async d => {
+                        if (!await confirmar('Eliminar reporte', `Se eliminará el reporte de ${r.mision} del ${fmtFecha(r.fecha)} para todos. No se puede deshacer.`, { boton: 'Eliminar', peligro: true })) return;
+                        try { await api.eliminarReporte(r.id); d.close(); toast('Reporte eliminado.'); } catch (ex) { toast(mensajeError(ex), 'error'); }
+                    } },
+                    { texto: 'PDF', clase: 'btn-sec', onClick: () => pdfReporte(r, config) },
+                    { texto: 'WhatsApp', clase: 'btn-wa', onClick: () => enviarWhatsApp(r, config.ajustes.whatsapp) }
+                ]
+            });
+        }
+
+        function pintarEquipo() {
+            const lista = asistenciaEquipo(reportes, grupo).filter(x => !x.antiguo);
+            $('#listaEquipo').innerHTML = lista.map(x => `
+                <div class="barra-h ${x.pct === null ? '' : x.pct < 50 ? 'pct-baja' : x.pct < 75 ? 'pct-media' : ''}">
+                    <span>${esc(x.nombre)}</span>
+                    <div class="pista" role="img" aria-label="${x.pct ?? 0}% de asistencia"><i style="width:${x.pct ?? 0}%"></i></div>
+                    <b>${x.pct === null ? '—' : x.pct + '%'}</b>
+                </div>`).join('');
+        }
+        pintarEquipo();
+    </script>
+</body>
+</html>

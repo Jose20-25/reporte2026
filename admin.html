@@ -1,0 +1,514 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#1f3a2e">
+    <link rel="manifest" href="manifest.json">
+    <link rel="icon" href="logo/icono-192.png">
+    <title>Panel · Reportes Misioneros</title>
+    <link rel="stylesheet" href="estilos.css">
+</head>
+<body>
+    <div class="aviso-red">Sin conexión a internet. Los datos pueden no estar al día.</div>
+    <header class="barra-sup">
+        <div class="marca"><img src="logo/Central.png" alt=""><div><b>Reportes misioneros</b><small id="tIglesia">Panel del administrador</small></div></div>
+        <button id="salir" class="btn btn-sec btn-chico" type="button">Salir</button>
+    </header>
+
+    <main class="contenedor">
+        <nav class="pestanas" role="tablist" aria-label="Secciones del panel">
+            <button role="tab" data-tab="resumen" aria-selected="true">Resumen</button>
+            <button role="tab" data-tab="reportes" aria-selected="false">Reportes</button>
+            <button role="tab" data-tab="asistencia" aria-selected="false">Asistencia del equipo</button>
+            <button role="tab" data-tab="grupos" aria-selected="false">Grupos</button>
+            <button role="tab" data-tab="filiales" aria-selected="false">Filiales</button>
+            <button role="tab" data-tab="usuarios" aria-selected="false">Usuarios</button>
+            <button role="tab" data-tab="ajustes" aria-selected="false">Ajustes</button>
+        </nav>
+        <div id="cargando" class="cargando">Cargando reportes…</div>
+
+        <!-- Resumen -->
+        <section id="tab-resumen" class="oculto">
+            <div class="cab-seccion"><div><h1 id="saludo">Resumen</h1><p id="saludoSub"></p></div></div>
+            <div id="alertas"></div>
+            <div class="cifras" id="cifrasRes"></div>
+            <div class="dos-col">
+                <div class="panel"><h2>Personas alcanzadas por mes</h2><p class="muted pequeno" style="margin-top:4px">Suma de asistentes en las filiales, últimos 6 meses.</p><div id="graficaMes"></div></div>
+                <div class="panel"><h2>Visitas por filial</h2><p class="muted pequeno" style="margin:4px 0 18px">Número de reportes en cada filial.</p><div id="graficaFilial" class="barras-h"></div></div>
+            </div>
+            <div class="panel" style="margin-top:18px">
+                <div class="cab-seccion"><div><h2>Últimos reportes</h2></div><button class="btn btn-sec btn-chico" data-ir="reportes">Ver todos</button></div>
+                <div id="ultimos" class="lista-rep"></div>
+            </div>
+        </section>
+
+        <!-- Reportes -->
+        <section id="tab-reportes" class="panel oculto">
+            <div class="cab-seccion"><div><h1>Reportes</h1><p>Busca, revisa y descarga los reportes de todos los grupos.</p></div></div>
+            <div class="filtros">
+                <label class="campo buscar"><span>Buscar</span><input id="fBuscar" type="search" placeholder="Líder, filial, actividad, nombre…"></label>
+                <label class="campo"><span>Grupo</span><select id="fGrupo"><option value="">Todos</option></select></label>
+                <label class="campo"><span>Filial</span><select id="fFilial"><option value="">Todas</option></select></label>
+                <label class="campo"><span>Desde</span><input id="fDesde" type="date"></label>
+                <label class="campo"><span>Hasta</span><input id="fHasta" type="date"></label>
+            </div>
+            <div class="barra-acc">
+                <p id="fConteo" class="muted" aria-live="polite"></p>
+                <div style="display:flex;gap:8px;flex-wrap:wrap">
+                    <button class="btn btn-sec btn-chico" id="fLimpiar" type="button">Limpiar filtros</button>
+                    <button class="btn btn-sec btn-chico" id="expCsv" type="button">Excel (CSV)</button>
+                    <button class="btn btn-sec btn-chico" id="expPdfCompleto" type="button">PDF con cada informe</button>
+                    <button class="btn btn-pri btn-chico" id="expPdf" type="button">PDF consolidado</button>
+                </div>
+            </div>
+            <div class="tabla-wrap">
+                <table class="tabla">
+                    <thead><tr><th>Fecha</th><th>Grupo</th><th>Filial</th><th>Actividad</th><th class="num">Adultos</th><th class="num">Niños</th><th class="num">Total</th><th class="num">Equipo</th><th class="acciones"><span class="sr">Acciones</span></th></tr></thead>
+                    <tbody id="tablaRep"></tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- Asistencia del equipo -->
+        <section id="tab-asistencia" class="oculto">
+            <div class="cab-seccion">
+                <div><h1>Asistencia del equipo</h1><p>Porcentaje de visitas a las que asistió cada integrante. En rojo, menos de la mitad.</p></div>
+                <label class="campo" style="min-width:200px"><span>Periodo</span><select id="aPeriodo"></select></label>
+            </div>
+            <div id="asistGrupos" class="tarjetas" style="grid-template-columns:repeat(auto-fill,minmax(320px,1fr))"></div>
+        </section>
+
+        <!-- Grupos -->
+        <section id="tab-grupos" class="panel oculto">
+            <div class="cab-seccion"><div><h1>Grupos misioneros</h1><p>Encargado e integrantes de cada grupo. Estos nombres salen en la lista de asistencia.</p></div><button class="btn btn-pri" id="nuevoGrupo">Agregar grupo</button></div>
+            <div id="listaGrupos" class="tarjetas"></div>
+        </section>
+
+        <!-- Filiales -->
+        <section id="tab-filiales" class="panel oculto">
+            <div class="cab-seccion"><div><h1>Filiales</h1><p>Las comunidades que visitan los grupos. El pastor aparece solo en el reporte al elegir la filial.</p></div><button class="btn btn-pri" id="nuevaFilial">Agregar filial</button></div>
+            <div id="listaFiliales" class="tarjetas"></div>
+        </section>
+
+        <!-- Usuarios -->
+        <section id="tab-usuarios" class="panel oculto">
+            <div class="cab-seccion"><div><h1>Usuarios</h1><p>Cuentas para entrar al sistema. Cada encargado solo ve y reporta por su grupo.</p></div><button class="btn btn-pri" id="nuevoUsuario">Agregar usuario</button></div>
+            <div class="tabla-wrap"><table class="tabla"><thead><tr><th>Nombre</th><th>Usuario</th><th>Tipo</th><th>Grupo</th><th class="acciones"><span class="sr">Acciones</span></th></tr></thead><tbody id="tablaUsuarios"><tr><td colspan="5" class="muted">Cargando…</td></tr></tbody></table></div>
+        </section>
+
+        <!-- Ajustes -->
+        <section id="tab-ajustes" class="oculto">
+            <form id="fAjustes" class="panel rejilla">
+                <h2>Datos generales</h2>
+                <div class="rejilla c2">
+                    <label class="campo"><span>Nombre de la iglesia</span><input id="ajNombre" required maxlength="80"><small>Aparece en el encabezado de los PDF.</small></label>
+                    <label class="campo"><span>WhatsApp que recibe los reportes</span><input id="ajWa" inputmode="tel" required><small>Con código de país, sin espacios. Ej: 50370122548</small></label>
+                </div>
+                <div><button class="btn btn-pri" type="submit">Guardar ajustes</button></div>
+            </form>
+            <form id="fMiPass" class="panel rejilla">
+                <h2>Mi contraseña</h2>
+                <div class="rejilla c2">
+                    <label class="campo"><span>Contraseña actual</span><input type="password" name="a" required autocomplete="current-password"></label>
+                    <label class="campo"><span>Contraseña nueva</span><input type="password" name="n" required minlength="8" autocomplete="new-password"><small>Mínimo 8 caracteres.</small></label>
+                </div>
+                <p class="error" id="eMiPass"></p>
+                <div><button class="btn btn-pri" type="submit">Cambiar mi contraseña</button></div>
+            </form>
+            <div class="panel rejilla">
+                <h2>Mantenimiento</h2>
+                <p class="muted">Los reportes antiguos se actualizan solos al abrir el panel para que cada grupo pueda verlos.</p>
+                <p id="estadoMigracion" class="pequeno"></p>
+                <div><button class="btn btn-peligro" id="borrarTodo" type="button">Eliminar todos los reportes</button></div>
+            </div>
+        </section>
+    </main>
+
+    <script type="module">
+        import { exigirSesion, normalizarReporte, ordenarReportes, gruposOrdenados, esc, $, $$, fmtFecha, nombreMes, toast, abrirModal, confirmar, mensajeError, marcarConexion, registrarSW, ESTADOS } from './app.js';
+        import { pdfReporte, pdfConsolidado, csv, enviarWhatsApp, asistenciaEquipo, conteo } from './informes.js';
+        marcarConexion(); registrarSW();
+
+        const { api, perfil } = await exigirSesion(['administrador']);
+        let config = await api.obtenerConfig();
+        let reportes = [];
+        let primeraCarga = true;
+        $('#saludo').textContent = `Hola, ${perfil.nombre}`;
+        $('#salir').addEventListener('click', async () => { await api.logout(); location.replace('index.html'); });
+        api.borrarDatosAntiguos();
+
+        // ---------------- Pestañas
+        const TABS = ['resumen', 'reportes', 'asistencia', 'grupos', 'filiales', 'usuarios', 'ajustes'];
+        function irA(tab) {
+            if (!TABS.includes(tab)) tab = 'resumen';
+            $$('[data-tab]').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === tab));
+            TABS.forEach(t => $('#tab-' + t).classList.toggle('oculto', t !== tab || primeraCarga));
+            history.replaceState(null, '', '#' + tab);
+            if (tab === 'usuarios') pintarUsuarios();
+        }
+        $$('[data-tab]').forEach(b => b.addEventListener('click', () => irA(b.dataset.tab)));
+        document.addEventListener('click', e => { const b = e.target.closest('[data-ir]'); if (b) { irA(b.dataset.ir); scrollTo({ top: 0 }); } });
+
+        const nombreGrupo = id => config.grupos[id]?.nombre || '—';
+        const filialDe = id => config.filiales.find(f => f.id === id);
+
+        // ---------------- Datos en vivo
+        api.escucharReportes({}, lista => {
+            reportes = ordenarReportes(lista.map(r => normalizarReporte(r, config)));
+            if (primeraCarga) { primeraCarga = false; $('#cargando').remove(); irA(location.hash.slice(1)); migrar(lista); }
+            pintarTodo();
+        }, ex => { console.error(ex); $('#cargando').textContent = mensajeError(ex); });
+
+        function pintarTodo() { pintarResumen(); pintarTabla(); pintarAsistencia(); pintarGrupos(); pintarFiliales(); pintarAjustes(); llenarSelects(); }
+
+        // Completa reportes antiguos con grupoId/filialId/equipo para que las reglas de seguridad funcionen.
+        async function migrar(lista) {
+            const viejos = lista.filter(r => !r.pendiente && (!r.grupoId || !r.filialId || !Array.isArray(r.equipo)));
+            if (!viejos.length) { $('#estadoMigracion').textContent = 'Todos los reportes están al día.'; return; }
+            let ok = 0, sinGrupo = 0;
+            for (const r of viejos) {
+                const n = normalizarReporte(r, config);
+                if (!n.grupoId) { sinGrupo++; continue; }
+                try {
+                    await api.actualizarReporte(r.id, { grupoId: n.grupoId, filialId: n.filialId, equipo: n.equipo, adultos: n.adultos, ninos: n.ninos, total: n.total });
+                    ok++;
+                } catch (ex) { console.warn('No se pudo actualizar', r.id, ex); }
+            }
+            $('#estadoMigracion').textContent = `Se actualizaron ${ok} reportes antiguos.` + (sinGrupo ? ` ${sinGrupo} no se pudieron asignar a ningún grupo; solo los ves tú.` : '');
+            if (ok) toast(`Se actualizaron ${ok} reportes antiguos.`);
+        }
+
+        // ---------------- Resumen
+        function ultimosMeses(n) {
+            const out = []; const d = new Date(); d.setDate(1);
+            for (let i = n - 1; i >= 0; i--) { const x = new Date(d.getFullYear(), d.getMonth() - i, 1); out.push(`${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}`); }
+            return out;
+        }
+        function pintarResumen() {
+            const mesActual = ultimosMeses(1)[0];
+            const delMes = reportes.filter(r => r.fecha.startsWith(mesActual));
+            const total = reportes.reduce((s, r) => s + r.total, 0);
+            const pend = reportes.filter(r => r.pendiente).length;
+            $('#saludoSub').textContent = `${config.ajustes.nombreIglesia} · ${reportes.length} reportes en total` + (pend ? ` · ${pend} enviándose` : '');
+            $('#tIglesia').textContent = config.ajustes.nombreIglesia;
+            $('#cifrasRes').innerHTML = `
+                <div class="cifra-c"><b>${delMes.length}</b><span>Reportes este mes</span></div>
+                <div class="cifra-c destacada"><b>${delMes.reduce((s, r) => s + r.total, 0)}</b><span>Personas alcanzadas en ${esc(nombreMes(mesActual, true))}</span></div>
+                <div class="cifra-c"><b>${total}</b><span>Personas alcanzadas en total</span></div>
+                <div class="cifra-c"><b>${reportes.length ? Math.round(total / reportes.length) : 0}</b><span>Promedio por visita</span></div>`;
+
+            // Filiales sin visita en 30 días
+            const hace30 = new Date(Date.now() - 30 * 864e5).toISOString().slice(0, 10);
+            const olvidadas = config.filiales.filter(f => f.activa !== false && !reportes.some(r => r.filialId === f.id && r.fecha >= hace30));
+            $('#alertas').innerHTML = olvidadas.length ? `<div class="panel" style="margin-bottom:18px;background:var(--maiz-suave);box-shadow:none">
+                <b>Sin visitas en los últimos 30 días:</b> ${olvidadas.map(f => esc(f.mision)).join(', ')}.</div>` : '';
+
+            const meses = ultimosMeses(6);
+            const vals = meses.map(m => reportes.filter(r => r.fecha.startsWith(m)).reduce((s, r) => s + r.total, 0));
+            const max = Math.max(1, ...vals);
+            $('#graficaMes').innerHTML = `<div class="barras-v" role="img" aria-label="${meses.map((m, i) => nombreMes(m) + ': ' + vals[i]).join(', ')}">
+                ${vals.map(v => `<div class="col"><span>${v}</span><i style="height:${Math.round(100 * v / max)}%"></i></div>`).join('')}</div>
+                <div class="ejes">${meses.map(m => `<span>${esc(nombreMes(m).split(' ')[0])}</span>`).join('')}</div>`;
+
+            const porF = config.filiales.map(f => ({ f, n: reportes.filter(r => r.filialId === f.id).length }));
+            const maxF = Math.max(1, ...porF.map(x => x.n));
+            $('#graficaFilial').innerHTML = porF.map(({ f, n }) => `<div class="barra-h"><span>${esc(f.mision)}</span><div class="pista"><i style="width:${Math.round(100 * n / maxF)}%"></i></div><b>${n}</b></div>`).join('');
+
+            $('#ultimos').innerHTML = reportes.slice(0, 5).map(tarjetaRep).join('') || '<div class="vacio"><b>Aún no hay reportes</b>Cuando los grupos envíen reportes aparecerán aquí.</div>';
+        }
+        const tarjetaRep = r => {
+            const dd = Number(r.fecha.slice(8, 10));
+            return `<button class="rep" data-id="${esc(r.id)}" type="button"><div class="dia"><b>${dd}</b><small>${esc(fmtFecha(r.fecha).split(' ')[1])}</small></div>
+                <div><h4>${esc(r.mision)}</h4><div class="sub">${esc(nombreGrupo(r.grupoId) || r.grupo)} · ${esc(r.lider)} · ${esc(r.tipo)}</div>${r.pendiente ? '<span class="chip pend">Enviándose</span>' : ''}</div>
+                <div class="cifra"><b>${r.total}</b><small>asistentes</small></div></button>`;
+        };
+        $('#ultimos').addEventListener('click', e => { const b = e.target.closest('.rep'); if (b) verDetalle(b.dataset.id); });
+
+        // ---------------- Reportes (tabla + filtros)
+        function llenarSelects() {
+            const fg = $('#fGrupo'), ff = $('#fFilial'), vg = fg.value, vf = ff.value;
+            fg.length = 1; ff.length = 1;
+            gruposOrdenados(config).forEach(g => fg.add(new Option(`${g.nombre} · ${g.lider}`, g.id)));
+            config.filiales.forEach(f => ff.add(new Option(f.mision, f.id)));
+            fg.value = vg; ff.value = vf;
+        }
+        function filtrados() {
+            const q = $('#fBuscar').value.trim().toLowerCase(), g = $('#fGrupo').value, f = $('#fFilial').value, desde = $('#fDesde').value, hasta = $('#fHasta').value;
+            return reportes.filter(r => (!g || r.grupoId === g) && (!f || r.filialId === f) && (!desde || r.fecha >= desde) && (!hasta || r.fecha <= hasta)
+                && (!q || [r.fecha, fmtFecha(r.fecha), r.grupo, r.lider, r.mision, r.tipo, r.observaciones, r.actividadRealizada, r.visitasRealizadas, r.hermanosEnfermos, ...r.equipo.map(m => m.nombre)].join(' ').toLowerCase().includes(q)));
+        }
+        function pintarTabla() {
+            const lista = filtrados();
+            const total = lista.reduce((s, r) => s + r.total, 0);
+            $('#fConteo').textContent = `${lista.length} reporte${lista.length === 1 ? '' : 's'} · ${total} asistentes`;
+            $('#tablaRep').innerHTML = lista.map(r => {
+                const c = conteo(r.equipo);
+                return `<tr data-id="${esc(r.id)}" style="cursor:pointer">
+                    <td>${esc(fmtFecha(r.fecha))}${r.pendiente ? ' <span class="chip pend">enviándose</span>' : ''}</td>
+                    <td>${esc(nombreGrupo(r.grupoId) || r.grupo)}<div class="muted pequeno">${esc(r.lider)}</div></td>
+                    <td>${esc(r.mision)}</td><td>${esc(r.tipo)}</td>
+                    <td class="num">${r.adultos}</td><td class="num">${r.ninos}</td><td class="num"><b>${r.total}</b></td>
+                    <td class="num">${c.asistio}/${r.equipo.length}</td>
+                    <td class="acciones"><button class="btn btn-sec btn-chico" data-pdf="${esc(r.id)}">PDF</button></td></tr>`;
+            }).join('') || '<tr><td colspan="9"><div class="vacio"><b>No hay reportes con estos filtros</b>Prueba con otras fechas o limpia los filtros.</div></td></tr>';
+        }
+        ['fBuscar', 'fGrupo', 'fFilial', 'fDesde', 'fHasta'].forEach(id => $('#' + id).addEventListener('input', pintarTabla));
+        $('#fLimpiar').addEventListener('click', () => { ['fBuscar', 'fGrupo', 'fFilial', 'fDesde', 'fHasta'].forEach(id => $('#' + id).value = ''); pintarTabla(); });
+        $('#tablaRep').addEventListener('click', e => {
+            const pdf = e.target.closest('[data-pdf]');
+            if (pdf) { e.stopPropagation(); pdfReporte(reportes.find(r => r.id === pdf.dataset.pdf), config); return; }
+            const tr = e.target.closest('tr[data-id]'); if (tr) verDetalle(tr.dataset.id);
+        });
+        const textoPeriodo = () => {
+            const d = $('#fDesde').value, h = $('#fHasta').value, partes = [];
+            if (d || h) partes.push(`Del ${d ? fmtFecha(d, true) : 'inicio'} al ${h ? fmtFecha(h, true) : 'día de hoy'}`);
+            if ($('#fGrupo').value) partes.push(nombreGrupo($('#fGrupo').value));
+            if ($('#fFilial').value) partes.push('Filial ' + filialDe($('#fFilial').value)?.mision);
+            return partes.join(' · ') || 'Todos los reportes';
+        };
+        const sinDatos = l => { if (!l.length) { toast('No hay reportes con estos filtros.', 'aviso'); return true; } };
+        $('#expPdf').addEventListener('click', () => { const l = filtrados(); if (!sinDatos(l)) pdfConsolidado(l, config, textoPeriodo()); });
+        $('#expPdfCompleto').addEventListener('click', () => { const l = filtrados(); if (!sinDatos(l)) pdfConsolidado(l, config, textoPeriodo(), true); });
+        $('#expCsv').addEventListener('click', () => { const l = filtrados(); if (!sinDatos(l)) csv(l, `reportes-misioneros-${new Date().toISOString().slice(0, 10)}.csv`); });
+
+        function verDetalle(id) {
+            const r = reportes.find(x => x.id === id); if (!r) return;
+            const c = conteo(r.equipo);
+            const bloque = (t, v) => `<h4>${t}</h4><div class="txt">${v ? esc(v) : '<span class="muted">Sin información</span>'}</div>`;
+            abrirModal({
+                titulo: `${r.mision} · ${fmtFecha(r.fecha)}`, ancho: 'ancho',
+                cuerpo: `<div class="detalle"><dl>
+                    <dt>Grupo</dt><dd>${esc(nombreGrupo(r.grupoId) || r.grupo)} · ${esc(r.lider)}</dd>
+                    <dt>Actividad</dt><dd>${esc(r.tipo)}</dd>
+                    <dt>Asistentes</dt><dd>${r.total} (${r.adultos} adultos, ${r.ninos} niños)</dd>
+                    <dt>Pastor filial</dt><dd>${esc(r.pastorFilial || filialDe(r.filialId)?.pastor || '—')}</dd>
+                    <dt>Registrado</dt><dd>${esc(r.creadoPorNombre || r.lider)}${r.fechaCreacion ? ' · ' + esc(new Date(r.fechaCreacion).toLocaleString('es-SV', { dateStyle: 'medium', timeStyle: 'short' })) : ''}</dd></dl>
+                    <h4>Equipo (${c.asistio} de ${r.equipo.length} asistieron)</h4>
+                    <div class="resumen-eq">${r.equipo.map(m => `<span class="chip ${ESTADOS[m.estado]?.clase || ''}" title="${esc(ESTADOS[m.estado]?.texto || '')}">${esc(m.nombre)}</span>`).join('')}</div>
+                    ${bloque('Actividad realizada', r.actividadRealizada)}${bloque('Actividad programada', r.actividadProgramada)}
+                    ${bloque('Visitas a hermanos', r.visitasRealizadas)}${bloque('Hermanos enfermos', r.hermanosEnfermos)}${bloque('Observaciones', r.observaciones)}</div>`,
+                acciones: [
+                    { texto: 'Eliminar', clase: 'btn-sec', onClick: async d => {
+                        if (!await confirmar('Eliminar reporte', `Se eliminará el reporte de ${r.mision} del ${fmtFecha(r.fecha)}. No se puede deshacer.`, { boton: 'Eliminar', peligro: true })) return;
+                        try { await api.eliminarReporte(r.id); d.close(); toast('Reporte eliminado.'); } catch (ex) { toast(mensajeError(ex), 'error'); }
+                    } },
+                    { texto: 'WhatsApp', clase: 'btn-wa', onClick: () => enviarWhatsApp(r, config.ajustes.whatsapp) },
+                    { texto: 'Descargar PDF', clase: 'btn-pri', onClick: () => pdfReporte(r, config) }
+                ]
+            });
+        }
+
+        // ---------------- Asistencia del equipo
+        function pintarAsistencia() {
+            const sel = $('#aPeriodo'), v = sel.value;
+            const meses = [...new Set(reportes.map(r => r.fecha.slice(0, 7)))].sort().reverse();
+            sel.innerHTML = '<option value="">Todo el tiempo</option>' + meses.map(m => `<option value="${m}">${esc(nombreMes(m, true))}</option>`).join('');
+            sel.value = meses.includes(v) ? v : '';
+            const base = reportes.filter(r => !sel.value || r.fecha.startsWith(sel.value));
+            $('#asistGrupos').innerHTML = gruposOrdenados(config).map(g => {
+                const rs = base.filter(r => r.grupoId === g.id);
+                const filas = asistenciaEquipo(rs, g).filter(x => !x.antiguo || x.n);
+                return `<div class="panel" style="margin:0"><h3>${esc(g.nombre)} · ${esc(g.lider)}</h3>
+                    <p class="muted pequeno" style="margin:2px 0 16px">${rs.length} reporte${rs.length === 1 ? '' : 's'} en el periodo</p>
+                    <div class="barras-h">${filas.map(x => `<div class="barra-h ${x.pct === null ? '' : x.pct < 50 ? 'pct-baja' : x.pct < 75 ? 'pct-media' : ''}" title="Asistió ${x.asistio}, faltó ${x.falta}, permiso ${x.permiso}">
+                        <span>${esc(x.nombre)}</span><div class="pista"><i style="width:${x.pct ?? 0}%"></i></div><b>${x.pct === null ? '—' : x.pct + '%'}</b></div>`).join('')}</div></div>`;
+            }).join('');
+        }
+        $('#aPeriodo').addEventListener('change', pintarAsistencia);
+
+        // ---------------- Grupos
+        async function guardarConfig(msg) {
+            try { await api.guardarConfig(config); config = await api.obtenerConfig(); reportes = reportes.map(r => normalizarReporte(r, config)); pintarTodo(); toast(msg); return true; }
+            catch (ex) { toast(mensajeError(ex), 'error'); return false; }
+        }
+        function pintarGrupos() {
+            $('#listaGrupos').innerHTML = gruposOrdenados(config).map(g => `<div class="tarjeta">
+                <div class="cab"><span class="emoji">${esc(g.emoji || '👥')}</span><div><h3>${esc(g.nombre)}</h3><p>${esc(g.lider)}</p></div></div>
+                <p class="nombres">${g.auxiliares.length} integrantes: ${esc(g.auxiliares.map(a => a.nombre).join(', '))}</p>
+                <p class="pequeno muted">${reportes.filter(r => r.grupoId === g.id).length} reportes</p>
+                <div class="pie"><button class="btn btn-sec btn-chico" data-editar-grupo="${esc(g.id)}">Editar</button><a class="btn btn-sec btn-chico" href="grupo.html?g=${encodeURIComponent(g.id)}">Reportar por este grupo</a></div></div>`).join('');
+        }
+        $('#listaGrupos').addEventListener('click', e => { const b = e.target.closest('[data-editar-grupo]'); if (b) editarGrupo(b.dataset.editarGrupo); });
+        $('#nuevoGrupo').addEventListener('click', () => editarGrupo(''));
+        function editarGrupo(id) {
+            const g = config.grupos[id] || { nombre: `Grupo N°${Object.keys(config.grupos).length + 1}`, lider: '', emoji: '👥', mision: '', auxiliares: [] };
+            const dlg = abrirModal({
+                titulo: id ? `Editar ${g.nombre}` : 'Nuevo grupo',
+                cuerpo: `<form id="fGrupo" class="rejilla">
+                    <div class="rejilla c2"><label class="campo"><span>Nombre del grupo</span><input name="nombre" required maxlength="60" value="${esc(g.nombre)}"></label>
+                    <label class="campo"><span>Emoji</span><input name="emoji" maxlength="8" value="${esc(g.emoji || '')}"></label></div>
+                    <label class="campo"><span>Encargado del grupo</span><input name="lider" required maxlength="80" value="${esc(g.lider)}"></label>
+                    <label class="campo"><span>Filial de origen</span><select name="mision"><option value="">Ninguna</option>${config.filiales.map(f => `<option${f.mision === g.mision ? ' selected' : ''}>${esc(f.mision)}</option>`).join('')}</select><small>Se marca primero al hacer un reporte.</small></label>
+                    <label class="campo"><span>Integrantes</span><textarea name="aux" rows="9" placeholder="Un nombre por línea">${esc(g.auxiliares.map(a => a.nombre).join('\n'))}</textarea><small>Un nombre por línea. Los reportes ya guardados no cambian.</small></label>
+                    <p class="error" id="eGrupo"></p></form>`,
+                acciones: [
+                    ...(id ? [{ texto: 'Eliminar grupo', clase: 'btn-sec', onClick: async d => {
+                        const n = reportes.filter(r => r.grupoId === id).length;
+                        if (!await confirmar('Eliminar grupo', `${g.nombre} dejará de aparecer. ${n ? `Sus ${n} reportes se conservan.` : ''} Las cuentas asignadas a este grupo no podrán reportar.`, { boton: 'Eliminar', peligro: true })) return;
+                        delete config.grupos[id]; if (await guardarConfig('Grupo eliminado.')) d.close();
+                    } }] : []),
+                    { texto: 'Cancelar', onClick: d => d.close() },
+                    { texto: 'Guardar', clase: 'btn-pri', submit: true, form: 'fGrupo' }
+                ]
+            });
+            $('#fGrupo', dlg).addEventListener('submit', async e => {
+                e.preventDefault();
+                const f = new FormData(e.target);
+                if (!f.get('nombre').trim() || !f.get('lider').trim()) { $('#eGrupo', dlg).textContent = 'Escribe el nombre del grupo y su encargado.'; return; }
+                const nuevoId = id || (f.get('nombre').toLowerCase().normalize('NFD').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'grupo') + '-' + Date.now().toString(36).slice(-4);
+                config.grupos[nuevoId] = { ...g, nombre: f.get('nombre').trim(), emoji: f.get('emoji').trim(), lider: f.get('lider').trim(), mision: f.get('mision'),
+                    auxiliares: f.get('aux').split('\n').map(s => s.trim()).filter(Boolean).map(nombre => ({ nombre })) };
+                if (await guardarConfig(id ? 'Grupo actualizado.' : 'Grupo creado. Ahora crea su usuario en la pestaña Usuarios.')) dlg.close();
+            });
+        }
+
+        // ---------------- Filiales
+        const LOGOS = ['logo/Central.png', 'logo/El Sauce.png', 'logo/El Pital.png', 'logo/La Tekera.png'];
+        function pintarFiliales() {
+            $('#listaFiliales').innerHTML = config.filiales.map((f, i) => `<div class="tarjeta${f.activa === false ? ' inactiva' : ''}">
+                <div class="cab"><img src="${esc(f.logo || 'logo/Central.png')}" alt=""><div><h3>${esc(f.emoji || '')} ${esc(f.mision)}</h3><p>${f.pastor ? 'Pastor: ' + esc(f.pastor) : 'Sin pastor asignado'}</p></div></div>
+                <p class="nombres">${esc(f.descripcion || '')}</p>
+                <p class="pequeno muted">${f.activa === false ? 'Oculta para nuevos reportes · ' : ''}${reportes.filter(r => r.filialId === f.id).length} visitas</p>
+                <div class="pie"><button class="btn btn-sec btn-chico" data-editar-filial="${i}">Editar</button></div></div>`).join('');
+        }
+        $('#listaFiliales').addEventListener('click', e => { const b = e.target.closest('[data-editar-filial]'); if (b) editarFilial(Number(b.dataset.editarFilial)); });
+        $('#nuevaFilial').addEventListener('click', () => editarFilial(-1));
+        function editarFilial(i) {
+            const f = config.filiales[i] || { mision: '', emoji: '📍', logo: 'logo/Central.png', pastor: '', descripcion: '', activa: true };
+            const dlg = abrirModal({
+                titulo: i >= 0 ? `Editar ${f.mision}` : 'Nueva filial',
+                cuerpo: `<form id="fFil" class="rejilla">
+                    <div class="rejilla c2"><label class="campo"><span>Nombre de la filial</span><input name="mision" required maxlength="60" value="${esc(f.mision)}"></label>
+                    <label class="campo"><span>Pastor de la filial</span><input name="pastor" maxlength="80" value="${esc(f.pastor)}"></label></div>
+                    <div class="rejilla c2"><label class="campo"><span>Logo</span><select name="logo">${[...new Set([...LOGOS, f.logo])].map(l => `<option value="${esc(l)}"${l === f.logo ? ' selected' : ''}>${esc(l.replace('logo/', '').replace('.png', ''))}</option>`).join('')}</select></label>
+                    <label class="campo"><span>Emoji</span><input name="emoji" maxlength="8" value="${esc(f.emoji || '')}"></label></div>
+                    <label class="campo"><span>Descripción</span><textarea name="descripcion" rows="3" maxlength="240">${esc(f.descripcion)}</textarea></label>
+                    <label style="display:flex;gap:10px;align-items:center;font-weight:700"><input type="checkbox" name="activa"${f.activa !== false ? ' checked' : ''} style="width:22px;height:22px"> Disponible para nuevos reportes</label>
+                    <p class="error" id="eFil"></p></form>`,
+                acciones: [{ texto: 'Cancelar', onClick: d => d.close() }, { texto: 'Guardar', clase: 'btn-pri', submit: true, form: 'fFil' }]
+            });
+            $('#fFil', dlg).addEventListener('submit', async e => {
+                e.preventDefault();
+                const d = new FormData(e.target);
+                const nombre = d.get('mision').trim();
+                if (!nombre) { $('#eFil', dlg).textContent = 'Escribe el nombre de la filial.'; return; }
+                const datos = { ...f, mision: nombre, pastor: d.get('pastor').trim(), logo: d.get('logo'), emoji: d.get('emoji').trim(), descripcion: d.get('descripcion').trim(), activa: d.get('activa') === 'on' };
+                if (i >= 0) config.filiales[i] = datos;
+                else config.filiales.push({ ...datos, id: nombre.toLowerCase().normalize('NFD').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') + '-' + Date.now().toString(36).slice(-4) });
+                if (await guardarConfig(i >= 0 ? 'Filial actualizada.' : 'Filial agregada.')) dlg.close();
+            });
+        }
+
+        // ---------------- Usuarios
+        let usuarios = [];
+        async function pintarUsuarios() {
+            try { usuarios = (await api.listarUsuarios()).sort((a, b) => (a.rol === 'administrador' ? -1 : 1) - (b.rol === 'administrador' ? -1 : 1) || a.nombre.localeCompare(b.nombre, 'es')); }
+            catch (ex) { $('#tablaUsuarios').innerHTML = `<tr><td colspan="5" class="error">${esc(mensajeError(ex))}</td></tr>`; return; }
+            $('#tablaUsuarios').innerHTML = usuarios.map(u => `<tr>
+                <td><b>${esc(u.nombre)}</b>${u.uid === perfil.uid ? ' <span class="chip">Tú</span>' : ''}</td><td>${esc(u.usuario)}</td>
+                <td>${u.rol === 'administrador' ? 'Administrador' : 'Encargado de grupo'}</td>
+                <td>${u.rol === 'administrador' ? '—' : esc(config.grupos[u.grupoId] ? config.grupos[u.grupoId].nombre + ' · ' + config.grupos[u.grupoId].lider : 'Sin grupo')}</td>
+                <td class="acciones">${u.uid === perfil.uid ? '<button class="btn btn-sec btn-chico" data-ir="ajustes">Mi contraseña</button>' : `
+                    <button class="btn btn-sec btn-chico" data-u-edit="${esc(u.uid)}">Editar</button>
+                    <button class="btn btn-sec btn-chico" data-u-pass="${esc(u.uid)}">Contraseña</button>
+                    <button class="btn btn-sec btn-chico" data-u-del="${esc(u.uid)}" aria-label="Eliminar ${esc(u.nombre)}">Eliminar</button>`}</td></tr>`).join('');
+        }
+        const opcionesGrupo = sel => gruposOrdenados(config).map(g => `<option value="${esc(g.id)}"${g.id === sel ? ' selected' : ''}>${esc(g.nombre)} · ${esc(g.lider)}</option>`).join('');
+        $('#nuevoUsuario').addEventListener('click', () => formUsuario());
+        $('#tablaUsuarios').addEventListener('click', async e => {
+            const t = e.target.closest('button'); if (!t) return;
+            const u = usuarios.find(x => x.uid === (t.dataset.uEdit || t.dataset.uPass || t.dataset.uDel));
+            if (!u) return;
+            if (t.dataset.uEdit) formUsuario(u);
+            if (t.dataset.uPass) formPassword(u);
+            if (t.dataset.uDel) {
+                if (!await confirmar('Eliminar usuario', `${u.nombre} ya no podrá entrar al sistema. Sus reportes se conservan.`, { boton: 'Eliminar', peligro: true })) return;
+                try { await api.eliminarUsuario(u.uid); toast('Usuario eliminado.'); pintarUsuarios(); } catch (ex) { toast(mensajeError(ex), 'error'); }
+            }
+        });
+        function formUsuario(u) {
+            const dlg = abrirModal({
+                titulo: u ? `Editar ${u.nombre}` : 'Nuevo usuario',
+                cuerpo: `<form id="fUsr" class="rejilla">
+                    <label class="campo"><span>Nombre que se mostrará</span><input name="nombre" required maxlength="60" value="${esc(u?.nombre || '')}"></label>
+                    ${u ? `<p class="muted pequeno">Usuario: <b>${esc(u.usuario)}</b> (no se puede cambiar).</p>` : `
+                    <div class="rejilla c2"><label class="campo"><span>Usuario</span><input name="usuario" required pattern="[a-z0-9_]{3,30}" autocapitalize="none" placeholder="ej: juan_perez"><small>Minúsculas, números y guion bajo.</small></label>
+                    <label class="campo"><span>Contraseña</span><input name="password" required minlength="6"><small>Mínimo 6 caracteres.</small></label></div>`}
+                    <div class="rejilla c2"><label class="campo"><span>Tipo de cuenta</span><select name="rol"><option value="lider"${u?.rol !== 'administrador' ? ' selected' : ''}>Encargado de grupo</option><option value="administrador"${u?.rol === 'administrador' ? ' selected' : ''}>Administrador</option></select></label>
+                    <label class="campo"><span>Grupo</span><select name="grupoId">${opcionesGrupo(u?.grupoId)}</select></label></div>
+                    <p class="error" id="eUsr"></p></form>`,
+                acciones: [{ texto: 'Cancelar', onClick: d => d.close() }, { texto: u ? 'Guardar' : 'Crear usuario', clase: 'btn-pri', submit: true, form: 'fUsr' }]
+            });
+            const f = $('#fUsr', dlg);
+            const sync = () => { f.grupoId.disabled = f.rol.value === 'administrador'; };
+            f.rol.addEventListener('change', sync); sync();
+            f.addEventListener('submit', async e => {
+                e.preventDefault();
+                const d = Object.fromEntries(new FormData(f));
+                const err = $('#eUsr', dlg); err.textContent = '';
+                if (!d.nombre.trim()) { err.textContent = 'Escribe el nombre.'; return; }
+                const datos = { nombre: d.nombre.trim(), rol: d.rol, grupoId: d.rol === 'administrador' ? '' : (d.grupoId || '') };
+                const btn = $('.modal-pie .btn-pri', dlg); btn.disabled = true;
+                try {
+                    if (u) await api.editarUsuario(u.uid, datos);
+                    else {
+                        d.usuario = d.usuario.trim().toLowerCase();
+                        if (!/^[a-z0-9_]{3,30}$/.test(d.usuario)) throw { code: 'auth/invalid-email' };
+                        if (d.password.length < 6) throw { code: 'auth/weak-password' };
+                        await api.crearUsuario({ ...datos, usuario: d.usuario, password: d.password });
+                    }
+                    dlg.close(); toast(u ? 'Usuario actualizado.' : `Usuario creado. Comparte con ${datos.nombre} su usuario y contraseña.`); pintarUsuarios();
+                } catch (ex) { err.textContent = mensajeError(ex); btn.disabled = false; }
+            });
+        }
+        function formPassword(u) {
+            const dlg = abrirModal({
+                titulo: `Nueva contraseña para ${u.nombre}`,
+                cuerpo: `<form id="fPw" class="rejilla"><label class="campo"><span>Contraseña nueva</span><input name="p" required minlength="6" autocomplete="off"><small>Mínimo 6 caracteres. Compártela con ${esc(u.nombre)}.</small></label><p class="error" id="ePw"></p></form>`,
+                acciones: [{ texto: 'Cancelar', onClick: d => d.close() }, { texto: 'Cambiar contraseña', clase: 'btn-pri', submit: true, form: 'fPw' }]
+            });
+            $('#fPw', dlg).addEventListener('submit', async e => {
+                e.preventDefault();
+                const p = new FormData(e.target).get('p');
+                if (p.length < 6) { $('#ePw', dlg).textContent = 'Mínimo 6 caracteres.'; return; }
+                try { await api.cambiarPassword(u.uid, p); dlg.close(); toast('Contraseña cambiada.'); }
+                catch (ex) { $('#ePw', dlg).textContent = mensajeError(ex); }
+            });
+        }
+
+        // ---------------- Ajustes
+        function pintarAjustes() {
+            if (document.activeElement?.closest('#fAjustes')) return;
+            $('#ajNombre').value = config.ajustes.nombreIglesia; $('#ajWa').value = config.ajustes.whatsapp;
+        }
+        $('#fAjustes').addEventListener('submit', async e => {
+            e.preventDefault();
+            const wa = $('#ajWa').value.replace(/\D/g, '');
+            if (wa.length < 8) { toast('Escribe el número de WhatsApp con código de país.', 'error'); return; }
+            config.ajustes = { nombreIglesia: $('#ajNombre').value.trim(), whatsapp: wa };
+            await guardarConfig('Ajustes guardados.');
+        });
+        $('#fMiPass').addEventListener('submit', async e => {
+            e.preventDefault();
+            const f = new FormData(e.target);
+            if (f.get('n').length < 8) { $('#eMiPass').textContent = 'La contraseña nueva debe tener al menos 8 caracteres.'; return; }
+            try { await api.cambiarMiPassword(f.get('a'), f.get('n')); e.target.reset(); $('#eMiPass').textContent = ''; toast('Contraseña cambiada.'); }
+            catch (ex) { $('#eMiPass').textContent = mensajeError(ex); }
+        });
+        $('#borrarTodo').addEventListener('click', () => {
+            const dlg = abrirModal({
+                titulo: 'Eliminar todos los reportes',
+                cuerpo: `<p>Se borrarán los <b>${reportes.length}</b> reportes de todos los grupos. No se puede deshacer. Te recomendamos descargar antes el Excel o el PDF.</p>
+                    <form id="fBorrar"><label class="campo"><span>Escribe BORRAR para confirmar</span><input name="c" autocomplete="off"></label></form>`,
+                acciones: [{ texto: 'Cancelar', onClick: d => d.close() }, { texto: 'Eliminar todo', clase: 'btn-peligro', submit: true, form: 'fBorrar' }]
+            });
+            $('#fBorrar', dlg).addEventListener('submit', async e => {
+                e.preventDefault();
+                if (new FormData(e.target).get('c').trim() !== 'BORRAR') { toast('Escribe BORRAR en mayúsculas para confirmar.', 'aviso'); return; }
+                try { await api.borrarTodosLosReportes(); dlg.close(); toast('Se eliminaron todos los reportes.'); } catch (ex) { toast(mensajeError(ex), 'error'); }
+            });
+        });
+    </script>
+</body>
+</html>
