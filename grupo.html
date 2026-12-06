@@ -14,7 +14,7 @@
     <header class="barra-sup">
         <div class="marca"><img src="logo/Central.png" alt=""><div><b id="tGrupo">Mi grupo</b><small id="tLider"></small></div></div>
         <a id="volverAdmin" class="btn btn-sec btn-chico oculto" href="admin.html">Panel</a>
-        <button id="btnCuenta" class="btn btn-sec btn-chico" type="button">Mi cuenta</button>
+        <button id="btnSalir" class="btn btn-sec btn-chico" type="button">Cerrar sesión</button>
     </header>
 
     <main class="contenedor">
@@ -204,29 +204,10 @@
         $$('[data-tab]').forEach(b => b.addEventListener('click', () => irA(b.dataset.tab)));
         irA(TABS.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'nuevo');
 
-        // ---------------- Cuenta
-        $('#btnCuenta').addEventListener('click', () => {
-            const dlg = abrirModal({
-                titulo: 'Mi cuenta',
-                cuerpo: `<p><b>${esc(perfil.nombre)}</b><br><span class="muted">Usuario: ${esc(perfil.usuario)}</span></p>
-                    <form id="fPass" class="rejilla">
-                      <h3>Cambiar mi contraseña</h3>
-                      <label class="campo"><span>Contraseña actual</span><input type="password" name="a" required autocomplete="current-password"></label>
-                      <label class="campo"><span>Contraseña nueva</span><input type="password" name="n" required minlength="6" autocomplete="new-password"><small>Mínimo 6 caracteres.</small></label>
-                      <p class="error" id="ePass"></p>
-                    </form>`,
-                acciones: [
-                    { texto: 'Cerrar sesión', clase: 'btn-sec', onClick: async () => { await api.logout(); location.replace('index.html'); } },
-                    { texto: 'Cambiar contraseña', clase: 'btn-pri', submit: true, form: 'fPass' }
-                ]
-            });
-            $('#fPass', dlg).addEventListener('submit', async e => {
-                e.preventDefault();
-                const f = new FormData(e.target);
-                if (f.get('n').length < 6) { $('#ePass', dlg).textContent = 'La contraseña nueva debe tener al menos 6 caracteres.'; return; }
-                try { await api.cambiarMiPassword(f.get('a'), f.get('n')); dlg.close(); toast('Contraseña cambiada.'); }
-                catch (ex) { $('#ePass', dlg).textContent = mensajeError(ex); }
-            });
+        // ---------------- Cerrar sesión (las contraseñas las cambia solo el administrador)
+        $('#btnSalir').addEventListener('click', async () => {
+            if (!await confirmar('Cerrar sesión', `Saldrás de la cuenta de ${perfil.nombre}. Para volver a entrar necesitarás tu contraseña.`, { boton: 'Cerrar sesión' })) return;
+            await api.logout(); location.replace('index.html');
         });
 
         // ---------------- Formulario
