@@ -18,6 +18,7 @@ export const correoDe = usuario => `${String(usuario).trim().toLowerCase()}@${DO
 export const CONFIG_INICIAL = {
     version: 2,
     ajustes: { nombreIglesia: 'Iglesia Refugio de Jehová', whatsapp: '50370122548' },
+    firmas: { grupos: {}, pastorEncargado: { nombre: '', img: '' }, pastorGeneral: { nombre: '', img: '' } },
     grupos: {
         sauce: { nombre: 'Grupo N°1', mision: 'El Sauce', emoji: '🌿', lider: 'Pastor Denis Mayora', auxiliares: ['Maribel de Mayora', 'Denis Jr Mayora', 'Jeremy Mayora', 'Ezequiel Ayala', 'Alejandra de Leon', 'Alvaro Leon', 'Maite Leon', 'Glenda de Yanez', 'David Yanez', 'Douglas Jimenez', 'Maura de Jimenez', 'Angel Ayala'].map(nombre => ({ nombre })) },
         pital: { nombre: 'Grupo N°2', mision: 'El Pital', emoji: '⛰️', lider: 'Pastor Cesar Cuchillas', auxiliares: ['Melissa de Cuchillas', 'Blanquita', 'Neysi de Sandoval', 'Brenda de Mejia', 'Mauricio Mejia', 'Kenneth Mejia', 'Belen Mejia', 'Joselyn Mejia', 'Francisquito Sandoval'].map(nombre => ({ nombre })) },
@@ -40,7 +41,9 @@ export function normalizarConfig(c) {
     });
     const filiales = (Array.isArray(c.filiales) && c.filiales.length ? c.filiales : base.filiales)
         .map(f => ({ pastor: '', descripcion: '', activa: true, ...f }));
-    return { version: 2, ajustes: { ...base.ajustes, ...(c.ajustes || {}) }, avisos: { canal: '', ...(c.avisos || {}) }, grupos, filiales };
+    const fi = c.firmas || {};
+    const firmas = { grupos: { ...(fi.grupos || {}) }, pastorEncargado: { nombre: '', img: '', ...(fi.pastorEncargado || {}) }, pastorGeneral: { nombre: '', img: '', ...(fi.pastorGeneral || {}) } };
+    return { version: 2, ajustes: { ...base.ajustes, ...(c.ajustes || {}) }, avisos: { canal: '', ...(c.avisos || {}) }, firmas, grupos, filiales };
 }
 
 export const gruposOrdenados = config => Object.entries(config.grupos)

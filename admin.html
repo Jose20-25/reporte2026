@@ -138,6 +138,13 @@
                 </div>
                 <div><button class="btn btn-pri" type="submit">Guardar ajustes</button></div>
             </form>
+            <form id="fFirmas" class="panel rejilla">
+                <h2>Firmas para los informes</h2>
+                <p class="muted">Las firmas que guardes aquí salen impresas en el informe PDF de cada visita. Puedes firmar con el dedo o subir una foto de la firma hecha con tinta oscura en papel blanco.</p>
+                <div class="tarjetas" id="listaFirmas"></div>
+                <input type="file" id="fiArchivo" accept="image/*" hidden>
+                <div><button class="btn btn-pri" type="submit">Guardar firmas</button></div>
+            </form>
             <form id="fAvisos" class="panel rejilla">
                 <h2>Avisos al celular</h2>
                 <p class="muted">Recibe un mensaje automático cada vez que un grupo envía su reporte. Si el grupo reportó sin señal, el aviso llega cuando el reporte se envía.</p>
@@ -195,6 +202,7 @@
         import { exigirSesion, normalizarReporte, ordenarReportes, gruposOrdenados, esc, $, $$, fmtFecha, nombreMes, hoyISO, toast, abrirModal, confirmar, mensajeError, marcarConexion, registrarSW, ESTADOS, contarPersonas, ESTADOS_ORACION, fmtDinero } from './app.js';
         import { pdfReporte, pdfConsolidado, pdfMensual, excel, enviarWhatsApp, asistenciaEquipo, conteo, detalleHTML, cargarFotosEn, cifrasDe } from './informes.js';
         import { CANALES, enviarAviso, avisosActivos } from './avisos.js';
+        import { dibujarFirma, firmaDesdeArchivo } from './firmas.js';
         marcarConexion(); registrarSW();
 
         const { api, perfil } = await exigirSesion(['administrador']);
@@ -628,12 +636,56 @@
         // ---------------- Ajustes
         function pintarAjustes() {
             if (!document.activeElement?.closest('#fAjustes')) { $('#ajNombre').value = config.ajustes.nombreIglesia; $('#ajWa').value = config.ajustes.whatsapp; }
+            pintarFirmas();
             if (document.activeElement?.closest('#fAvisos')) return;
             const a = config.avisos || {};
             $('#avCanal').value = a.canal || ''; $('#avTgToken').value = a.telegramToken || ''; $('#avTgChat').value = a.telegramChat || '';
             $('#avNtfy').value = a.ntfyTema || ''; $('#avWaTel').value = a.waTelefono || config.ajustes.whatsapp || ''; $('#avWaKey').value = a.waApikey || '';
             mostrarCanal();
         }
+        // ---------------- Firmas para los informes
+        let firmasEdit = null, firmasSucias = false, firmaDestino = null;
+        const clonFirmas = () => JSON.parse(JSON.stringify(config.firmas || { grupos: {}, pastorEncargado: {}, pastorGeneral: {} }));
+        const leerFirma = clave => clave.startsWith('g:') ? firmasEdit.grupos[clave.slice(2)] || '' : firmasEdit[clave].img || '';
+        const ponerFirma = (clave, img) => { if (clave.startsWith('g:')) { if (img) firmasEdit.grupos[clave.slice(2)] = img; else delete firmasEdit.grupos[clave.slice(2)]; } else firmasEdit[clave].img = img; firmasSucias = true; pintarFirmas(true); };
+        function pintarFirmas(forzar = false) {
+            if (!forzar && firmasSucias) return;
+            if (!forzar || !firmasEdit) firmasEdit = clonFirmas();
+            firmasEdit.pastorEncargado ||= { nombre: '', img: '' }; firmasEdit.pastorGeneral ||= { nombre: '', img: '' }; firmasEdit.grupos ||= {};
+            const tarjeta = (clave, titulo, nombreHTML) => {
+                const img = leerFirma(clave);
+                return `<div class="tarjeta firma-tarjeta"><h3>${titulo}</h3>${nombreHTML}
+                    <div class="firma-vista">${img ? `<img src="${img}" alt="Firma guardada">` : '<span class="muted pequeno">Sin firma</span>'}</div>
+                    <div class="firma-botones"><button type="button" class="btn btn-sec" data-firma="${clave}" data-acc="dibujar">Firmar aquí</button><button type="button" class="btn btn-sec" data-firma="${clave}" data-acc="subir">Subir foto</button>${img ? `<button type="button" class="btn-enlace" data-firma="${clave}" data-acc="quitar">Quitar</button>` : ''}</div></div>`;
+            };
+            const campoNombre = (clave, ph) => `<label class="campo"><span>Nombre</span><input data-nombre="${clave}" value="${esc(firmasEdit[clave].nombre || '')}" placeholder="${ph}" maxlength="80"></label>`;
+            $('#listaFirmas').innerHTML = [
+                ...gruposOrdenados(config).map(g => tarjeta('g:' + g.id, `Encargado del ${esc(g.nombre)}`, `<p class="muted" style="margin:0">${esc(g.lider || 'Sin encargado')}<br><small>El nombre se toma del grupo.</small></p>`)),
+                tarjeta('pastorEncargado', 'Pastor encargado', campoNombre('pastorEncargado', 'Ej: Pastor Juan Pérez')),
+                tarjeta('pastorGeneral', 'Recibe: Pastor General', campoNombre('pastorGeneral', 'Ej: Pastor General'))
+            ].join('');
+        }
+        $('#listaFirmas').addEventListener('input', e => { const k = e.target.dataset.nombre; if (k) { firmasEdit[k].nombre = e.target.value; firmasSucias = true; } });
+        $('#listaFirmas').addEventListener('click', async e => {
+            const b = e.target.closest('[data-acc]'); if (!b) return;
+            const clave = b.dataset.firma;
+            if (b.dataset.acc === 'quitar') ponerFirma(clave, '');
+            else if (b.dataset.acc === 'subir') { firmaDestino = clave; $('#fiArchivo').value = ''; $('#fiArchivo').click(); }
+            else { const img = await dibujarFirma(b.closest('.tarjeta').querySelector('h3').textContent); if (img) ponerFirma(clave, img); }
+        });
+        $('#fiArchivo').addEventListener('change', async e => {
+            const f = e.target.files[0]; if (!f || !firmaDestino) return;
+            try { ponerFirma(firmaDestino, await firmaDesdeArchivo(f)); toast('Firma lista. Toca Guardar firmas.'); }
+            catch (ex) { toast(ex.message, 'error'); }
+        });
+        $('#fFirmas').addEventListener('submit', async e => {
+            e.preventDefault();
+            firmasEdit.pastorEncargado.nombre = firmasEdit.pastorEncargado.nombre.trim(); firmasEdit.pastorGeneral.nombre = firmasEdit.pastorGeneral.nombre.trim();
+            const antes = config.firmas;
+            config.firmas = firmasEdit;
+            firmasSucias = false;
+            if (!await guardarConfig('Firmas guardadas. Ya salen en los informes.')) { config.firmas = antes; firmasSucias = true; }
+        });
         // ---------------- Avisos al celular
         $('#avCanal').innerHTML = Object.entries(CANALES).map(([k, t]) => `<option value="${k}">${esc(t)}</option>`).join('');
         const temaNuevo = () => 'misiones-' + Array.from(crypto.getRandomValues(new Uint8Array(8)), b => b.toString(36).padStart(2, '0')).join('').slice(0, 14);

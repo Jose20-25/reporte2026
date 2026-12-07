@@ -97,7 +97,8 @@ table.equipo td { padding: 2px 7px; }
 .firmas { margin-top: 0; gap: 22px; }
 .firmas div { border-top: none; padding-top: 0; }
 .firmas .firma { border: 1px solid #d5ded8; border-radius: 6px; padding: 4px 12px 6px; }
-.firmas .espacio { height: 16mm; }
+.firmas .espacio { height: 16mm; display: flex; align-items: flex-end; justify-content: center; }
+.firmas .img-firma { max-height: 17mm; max-width: 100%; object-fit: contain; margin-bottom: -1mm; position: relative; }
 .firmas .linea { border-top: 1px solid #16261f; padding-top: 5px; font-weight: 700; }
 .firmas .linea small { font-weight: 400; }
 .fecha-firma { margin: 5px 0 0; font-size: 8pt; color: #51635a; text-align: left; }
@@ -147,6 +148,8 @@ function tablaPersonas(personas, conFilial) {
 ${personas.map(p => `<tr><td>${esc(p.nombre)}</td><td>${esc(p.telefono || '—')}</td><td>${esc(TIPOS_PERSONA[p.tipo] || p.tipo)}</td>${conFilial ? `<td>${esc(p.mision)}</td><td>${esc(fmtFecha(p.fecha))}</td>` : ''}</tr>`).join('')}</tbody></table>`;
 }
 
+const imgFirma = src => typeof src === 'string' && src.startsWith('data:image/') ? `<img class="img-firma" src="${src}" alt="Firma">` : '';
+
 function cuerpoReporte(r, config, fotos = []) {
     const filial = config.filiales.find(f => f.id === r.filialId) || {};
     const grupo = config.grupos[r.grupoId] || {};
@@ -154,6 +157,7 @@ function cuerpoReporte(r, config, fotos = []) {
     const cp = contarPersonas(r.personas);
     const decisiones = cp.acepto + cp.reconcilio + cp.bautismo;
     const pastor = r.pastorFilial || filial.pastor || '';
+    const firmas = config.firmas || {};
     const dato = (t, v) => v ? `<div><dt>${t}</dt><dd>${esc(v)}</dd></div>` : '';
     const textos = [['Actividad realizada', r.actividadRealizada], ['Próxima actividad', [r.proximaFecha ? fmtFecha(r.proximaFecha, true) : '', r.actividadProgramada].filter(Boolean).join(' · ')],
         ['Visitas realizadas a hermanos', r.visitasRealizadas], ['Hermanos enfermos y peticiones de oración', textoOracion(r)], ['Observaciones', r.observaciones]];
@@ -188,9 +192,9 @@ ${vacios.length ? `<p class="meta vacio-lista">Sin información registrada en: $
 ${r.revision?.comentario ? `<div class="evitar"><h2>Comentario del administrador</h2><p class="texto comentario">${esc(r.revision.comentario)}<br><small>— ${esc(r.revision.por)}, ${esc(fmtFecha(r.revision.fecha))}</small></p></div>` : ''}
 <div class="evitar bloque-firmas">
 <div class="firmas">
-<div class="firma"><div class="espacio"></div><div class="linea">${esc(r.lider)}<small>Encargado del ${esc(grupo.nombre || r.grupo)}</small></div><p class="fecha-firma">Fecha: ____________________</p></div>
-<div class="firma"><div class="espacio"></div><div class="linea">${esc(pastor) || '&nbsp;'}<small>Pastor de la filial</small></div><p class="fecha-firma">Fecha: ____________________</p></div>
-<div class="firma"><div class="espacio"></div><div class="linea">&nbsp;<small>Recibido por (administración)</small></div><p class="fecha-firma">Fecha: ____________________</p></div>
+<div class="firma"><div class="espacio">${imgFirma(firmas.grupos?.[r.grupoId])}</div><div class="linea">${esc(r.lider)}<small>Encargado del ${esc(grupo.nombre || r.grupo)}</small></div><p class="fecha-firma">Fecha: ____________________</p></div>
+<div class="firma"><div class="espacio">${imgFirma(firmas.pastorEncargado?.img)}</div><div class="linea">${esc(firmas.pastorEncargado?.nombre) || '&nbsp;'}<small>Pastor encargado</small></div><p class="fecha-firma">Fecha: ____________________</p></div>
+<div class="firma"><div class="espacio">${imgFirma(firmas.pastorGeneral?.img)}</div><div class="linea">${esc(firmas.pastorGeneral?.nombre) || '&nbsp;'}<small>Recibido por: Pastor General</small></div><p class="fecha-firma">Fecha: ____________________</p></div>
 </div></div>
 ${fotos.length ? `<div class="evitar anexo"><h2>Anexo: fotos de la actividad</h2><div class="fotos">${fotos.map(f => `<img src="${f}" alt="">`).join('')}</div></div>` : ''}`;
 }
