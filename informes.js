@@ -171,7 +171,7 @@ function cuerpoReporte(r, config, fotos = []) {
   <div class="folio">${r.id ? `Folio <b>${esc(String(r.id).slice(0, 6).toUpperCase())}</b>` : ''}${r.revision ? `<span class="sello-rev">Revisado</span>` : ''}</div>
 </div>
 <dl class="ficha evitar">
-  ${dato('Grupo misionero', r.grupo)}${dato('Encargado', r.lider)}${dato('Filial visitada', r.mision)}${dato('Pastor de la filial', pastor || '—')}
+  ${dato('Grupo misionero', r.grupo)}${dato('Encargado', r.lider)}${dato('Filial visitada', r.mision)}${dato('Pastor encargado', pastor || '—')}
   ${dato('Actividad', r.tipo)}${dato('Predicador', r.predicador)}${dato('Tema', r.tema)}${dato('Cita bíblica', r.cita)}
 </dl>
 <div class="cifras seis evitar">
@@ -193,7 +193,7 @@ ${r.revision?.comentario ? `<div class="evitar"><h2>Comentario del administrador
 <div class="evitar bloque-firmas">
 <div class="firmas">
 <div class="firma"><div class="espacio">${imgFirma(firmas.grupos?.[r.grupoId])}</div><div class="linea">${esc(r.lider)}<small>Encargado del ${esc(grupo.nombre || r.grupo)}</small></div><p class="fecha-firma">Fecha: ____________________</p></div>
-<div class="firma"><div class="espacio">${imgFirma(firmas.pastorEncargado?.img)}</div><div class="linea">${esc(firmas.pastorEncargado?.nombre) || '&nbsp;'}<small>Pastor encargado</small></div><p class="fecha-firma">Fecha: ____________________</p></div>
+<div class="firma"><div class="espacio">${imgFirma(filial.firma)}</div><div class="linea">${esc(pastor) || '&nbsp;'}<small>Pastor encargado</small></div><p class="fecha-firma">Fecha: ____________________</p></div>
 <div class="firma"><div class="espacio">${imgFirma(firmas.pastorGeneral?.img)}</div><div class="linea">${esc(firmas.pastorGeneral?.nombre) || '&nbsp;'}<small>Recibido por: Pastor General</small></div><p class="fecha-firma">Fecha: ____________________</p></div>
 </div></div>
 ${fotos.length ? `<div class="evitar anexo"><h2>Anexo: fotos de la actividad</h2><div class="fotos">${fotos.map(f => `<img src="${f}" alt="">`).join('')}</div></div>` : ''}`;

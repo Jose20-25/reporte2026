@@ -1,5 +1,5 @@
 // Permite abrir la app sin señal: guarda las páginas, estilos, logos y las librerías de Firebase.
-const VERSION = 'misiones-v6';
+const VERSION = 'misiones-v7';
 const BASE = ['./', 'index.html', 'grupo.html', 'admin.html', 'configurar.html', 'app.js', 'informes.js', 'avisos.js', 'firmas.js', 'estilos.css', 'manifest.json',
     'logo/Central.png', 'logo/El Sauce.png', 'logo/El Pital.png', 'logo/La Tekera.png', 'logo/icono-192.png'];
 

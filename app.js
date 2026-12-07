@@ -40,7 +40,7 @@ export function normalizarConfig(c) {
         g.auxiliares = (Array.isArray(g.auxiliares) ? g.auxiliares : []).map(a => typeof a === 'string' ? { nombre: a } : { nombre: a.nombre || '' }).filter(a => a.nombre);
     });
     const filiales = (Array.isArray(c.filiales) && c.filiales.length ? c.filiales : base.filiales)
-        .map(f => ({ pastor: '', descripcion: '', activa: true, ...f }));
+        .map(f => ({ pastor: '', descripcion: '', activa: true, firma: '', ...f }));
     const fi = c.firmas || {};
     const firmas = { grupos: { ...(fi.grupos || {}) }, pastorEncargado: { nombre: '', img: '', ...(fi.pastorEncargado || {}) }, pastorGeneral: { nombre: '', img: '', ...(fi.pastorGeneral || {}) } };
     return { version: 2, ajustes: { ...base.ajustes, ...(c.ajustes || {}) }, avisos: { canal: '', ...(c.avisos || {}) }, firmas, grupos, filiales };

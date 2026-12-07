@@ -141,6 +141,7 @@
             <form id="fFirmas" class="panel rejilla">
                 <h2>Firmas para los informes</h2>
                 <p class="muted">Las firmas que guardes aquí salen impresas en el informe PDF de cada visita. Puedes firmar con el dedo o subir una foto de la firma hecha con tinta oscura en papel blanco.</p>
+                <p class="pequeno muted">La firma del pastor encargado se guarda en cada filial: pestaña <b>Filiales</b> → <b>Editar</b>.</p>
                 <div class="tarjetas" id="listaFirmas"></div>
                 <input type="file" id="fiArchivo" accept="image/*" hidden>
                 <div><button class="btn btn-pri" type="submit">Guardar firmas</button></div>
@@ -523,9 +524,9 @@
         const LOGOS = ['logo/Central.png', 'logo/El Sauce.png', 'logo/El Pital.png', 'logo/La Tekera.png'];
         function pintarFiliales() {
             $('#listaFiliales').innerHTML = config.filiales.map((f, i) => `<div class="tarjeta${f.activa === false ? ' inactiva' : ''}">
-                <div class="cab"><img src="${esc(f.logo || 'logo/Central.png')}" alt=""><div><h3>${esc(f.emoji || '')} ${esc(f.mision)}</h3><p>${f.pastor ? 'Pastor: ' + esc(f.pastor) : 'Sin pastor asignado'}</p></div></div>
+                <div class="cab"><img src="${esc(f.logo || 'logo/Central.png')}" alt=""><div><h3>${esc(f.emoji || '')} ${esc(f.mision)}</h3><p>${f.pastor ? 'Pastor encargado: ' + esc(f.pastor) : 'Sin pastor encargado'}</p></div></div>
                 <p class="nombres">${esc(f.descripcion || '')}</p>
-                <p class="pequeno muted">${f.activa === false ? 'Oculta para nuevos reportes · ' : ''}${reportes.filter(r => r.filialId === f.id).length} visitas</p>
+                <p class="pequeno muted">${f.activa === false ? 'Oculta para nuevos reportes · ' : ''}${reportes.filter(r => r.filialId === f.id).length} visitas · ${f.firma ? 'Firma del pastor guardada ✓' : 'Sin firma del pastor'}</p>
                 <div class="pie"><button class="btn btn-sec btn-chico" data-editar-filial="${i}">Editar</button></div></div>`).join('');
         }
         $('#listaFiliales').addEventListener('click', e => { const b = e.target.closest('[data-editar-filial]'); if (b) editarFilial(Number(b.dataset.editarFilial)); });
@@ -536,7 +537,11 @@
                 titulo: i >= 0 ? `Editar ${f.mision}` : 'Nueva filial',
                 cuerpo: `<form id="fFil" class="rejilla">
                     <div class="rejilla c2"><label class="campo"><span>Nombre de la filial</span><input name="mision" required maxlength="60" value="${esc(f.mision)}"></label>
-                    <label class="campo"><span>Pastor de la filial</span><input name="pastor" maxlength="80" value="${esc(f.pastor)}"></label></div>
+                    <label class="campo"><span>Pastor encargado</span><input name="pastor" maxlength="80" value="${esc(f.pastor)}"></label></div>
+                    <div class="campo"><span>Firma del pastor encargado</span>
+                        <div class="firma-vista" id="filFirmaVista"></div>
+                        <div class="firma-botones" style="margin-top:8px"><button type="button" class="btn btn-sec" id="filFirmar">Firmar aquí</button><button type="button" class="btn btn-sec" id="filSubir">Subir foto</button><button type="button" class="btn-enlace" id="filQuitar">Quitar</button></div>
+                        <small>Sale impresa en el informe de cada visita a esta filial.</small><input type="file" id="filArchivo" accept="image/*" hidden></div>
                     <div class="rejilla c2"><label class="campo"><span>Logo</span><select name="logo">${[...new Set([...LOGOS, f.logo])].map(l => `<option value="${esc(l)}"${l === f.logo ? ' selected' : ''}>${esc(l.replace('logo/', '').replace('.png', ''))}</option>`).join('')}</select></label>
                     <label class="campo"><span>Emoji</span><input name="emoji" maxlength="8" value="${esc(f.emoji || '')}"></label></div>
                     <label class="campo"><span>Descripción</span><textarea name="descripcion" rows="3" maxlength="240">${esc(f.descripcion)}</textarea></label>
@@ -544,12 +549,25 @@
                     <p class="error" id="eFil"></p></form>`,
                 acciones: [{ texto: 'Cancelar', onClick: d => d.close() }, { texto: 'Guardar', clase: 'btn-pri', submit: true, form: 'fFil' }]
             });
+            let firma = f.firma || '';
+            const verFirma = () => {
+                $('#filFirmaVista', dlg).innerHTML = firma ? `<img src="${firma}" alt="Firma guardada">` : '<span class="muted pequeno">Sin firma</span>';
+                $('#filQuitar', dlg).hidden = !firma;
+            };
+            verFirma();
+            $('#filFirmar', dlg).addEventListener('click', async () => { const img = await dibujarFirma('Firma del pastor encargado'); if (img) { firma = img; verFirma(); } });
+            $('#filSubir', dlg).addEventListener('click', () => { $('#filArchivo', dlg).value = ''; $('#filArchivo', dlg).click(); });
+            $('#filArchivo', dlg).addEventListener('change', async e => {
+                const a = e.target.files[0]; if (!a) return;
+                try { firma = await firmaDesdeArchivo(a); verFirma(); } catch (ex) { toast(ex.message, 'error'); }
+            });
+            $('#filQuitar', dlg).addEventListener('click', () => { firma = ''; verFirma(); });
             $('#fFil', dlg).addEventListener('submit', async e => {
                 e.preventDefault();
                 const d = new FormData(e.target);
                 const nombre = d.get('mision').trim();
                 if (!nombre) { $('#eFil', dlg).textContent = 'Escribe el nombre de la filial.'; return; }
-                const datos = { ...f, mision: nombre, pastor: d.get('pastor').trim(), logo: d.get('logo'), emoji: d.get('emoji').trim(), descripcion: d.get('descripcion').trim(), activa: d.get('activa') === 'on' };
+                const datos = { ...f, mision: nombre, pastor: d.get('pastor').trim(), logo: d.get('logo'), emoji: d.get('emoji').trim(), descripcion: d.get('descripcion').trim(), activa: d.get('activa') === 'on', firma };
                 if (i >= 0) config.filiales[i] = datos;
                 else config.filiales.push({ ...datos, id: nombre.toLowerCase().normalize('NFD').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') + '-' + Date.now().toString(36).slice(-4) });
                 if (await guardarConfig(i >= 0 ? 'Filial actualizada.' : 'Filial agregada.')) dlg.close();
@@ -661,7 +679,6 @@
             const campoNombre = (clave, ph) => `<label class="campo"><span>Nombre</span><input data-nombre="${clave}" value="${esc(firmasEdit[clave].nombre || '')}" placeholder="${ph}" maxlength="80"></label>`;
             $('#listaFirmas').innerHTML = [
                 ...gruposOrdenados(config).map(g => tarjeta('g:' + g.id, `Encargado del ${esc(g.nombre)}`, `<p class="muted" style="margin:0">${esc(g.lider || 'Sin encargado')}<br><small>El nombre se toma del grupo.</small></p>`)),
-                tarjeta('pastorEncargado', 'Pastor encargado', campoNombre('pastorEncargado', 'Ej: Pastor Juan Pérez')),
                 tarjeta('pastorGeneral', 'Recibe: Pastor General', campoNombre('pastorGeneral', 'Ej: Pastor General'))
             ].join('');
         }

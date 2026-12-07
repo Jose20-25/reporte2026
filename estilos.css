@@ -331,7 +331,8 @@ label.btn:has(input:focus-visible) { outline: 3px solid var(--maiz); outline-off
 /* ---------- Firmas para los informes ---------- */
 .firma-tarjeta h3 { font-size: 16px; }
 .firma-vista { height: 96px; border: 1.5px dashed var(--linea); border-radius: var(--r-m); background: #fff; display: grid; place-items: center; padding: 8px; }
-.firma-vista img { max-height: 100%; max-width: 100%; object-fit: contain; }
+.firma-vista { overflow: hidden; }
+.firma-vista img { max-height: 78px; max-width: 100%; object-fit: contain; }
 .firma-botones { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .pad-firma { position: relative; border: 1.5px solid var(--linea); border-radius: var(--r-m); background: #fff; touch-action: none; }
 .pad-firma canvas { display: block; width: 100%; height: auto; aspect-ratio: 900 / 340; cursor: crosshair; touch-action: none; }
