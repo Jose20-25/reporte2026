@@ -40,7 +40,7 @@ export function normalizarConfig(c) {
     });
     const filiales = (Array.isArray(c.filiales) && c.filiales.length ? c.filiales : base.filiales)
         .map(f => ({ pastor: '', descripcion: '', activa: true, ...f }));
-    return { version: 2, ajustes: { ...base.ajustes, ...(c.ajustes || {}) }, grupos, filiales };
+    return { version: 2, ajustes: { ...base.ajustes, ...(c.ajustes || {}) }, avisos: { canal: '', ...(c.avisos || {}) }, grupos, filiales };
 }
 
 export const gruposOrdenados = config => Object.entries(config.grupos)

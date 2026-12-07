@@ -138,6 +138,41 @@
                 </div>
                 <div><button class="btn btn-pri" type="submit">Guardar ajustes</button></div>
             </form>
+            <form id="fAvisos" class="panel rejilla">
+                <h2>Avisos al celular</h2>
+                <p class="muted">Recibe un mensaje automático cada vez que un grupo envía su reporte. Si el grupo reportó sin señal, el aviso llega cuando el reporte se envía.</p>
+                <label class="campo" style="max-width:420px"><span>Cómo quieres recibir los avisos</span><select id="avCanal"></select></label>
+                <div data-canal="telegram" class="rejilla oculto">
+                    <ol class="pequeno muted" style="margin:0;padding-left:20px;display:grid;gap:4px">
+                        <li>En Telegram, busca <b>@BotFather</b>, envíale <b>/newbot</b> y sigue los pasos. Te dará un <b>token</b>.</li>
+                        <li>Abre el bot que creaste y envíale cualquier mensaje (por ejemplo "hola").</li>
+                        <li>Pega el token abajo y toca <b>Buscar mi número de chat</b>.</li>
+                    </ol>
+                    <div class="rejilla c2">
+                        <label class="campo"><span>Token del bot</span><input id="avTgToken" autocomplete="off" placeholder="123456789:ABC..."></label>
+                        <label class="campo"><span>Número de chat</span><input id="avTgChat" inputmode="numeric" autocomplete="off"><small><button type="button" class="btn-enlace" id="avTgBuscar">Buscar mi número de chat</button></small></label>
+                    </div>
+                </div>
+                <div data-canal="ntfy" class="rejilla oculto">
+                    <ol class="pequeno muted" style="margin:0;padding-left:20px;display:grid;gap:4px">
+                        <li>Instala la app <b>ntfy</b> en tu celular (Play Store o App Store).</li>
+                        <li>En la app toca <b>+</b> y suscríbete al tema de abajo, escrito igual.</li>
+                    </ol>
+                    <label class="campo" style="max-width:420px"><span>Tema</span><input id="avNtfy" autocomplete="off"><small>Es como una clave: no lo compartas. <button type="button" class="btn-enlace" id="avNtfyNuevo">Generar otro</button></small></label>
+                </div>
+                <div data-canal="whatsapp" class="rejilla oculto">
+                    <ol class="pequeno muted" style="margin:0;padding-left:20px;display:grid;gap:4px">
+                        <li>Sigue las instrucciones de <a href="https://www.callmebot.com/blog/free-api-whatsapp-messages/" target="_blank" rel="noopener">CallMeBot</a> para activar tu número; te enviará una <b>apikey</b> por WhatsApp.</li>
+                        <li>Es un servicio gratuito de terceros: a veces no acepta números nuevos o tarda en responder.</li>
+                    </ol>
+                    <div class="rejilla c2">
+                        <label class="campo"><span>Tu número de WhatsApp</span><input id="avWaTel" inputmode="tel" placeholder="50370122548"></label>
+                        <label class="campo"><span>Apikey de CallMeBot</span><input id="avWaKey" autocomplete="off"></label>
+                    </div>
+                </div>
+                <p class="pequeno muted">Los datos de avisos quedan guardados en el sistema para que los teléfonos de los grupos puedan enviar el mensaje.</p>
+                <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-pri" type="submit">Guardar avisos</button><button class="btn btn-sec" type="button" id="avProbar">Enviar mensaje de prueba</button></div>
+            </form>
             <form id="fMiPass" class="panel rejilla">
                 <h2>Mi contraseña</h2>
                 <div class="rejilla c2">
@@ -159,6 +194,7 @@
     <script type="module">
         import { exigirSesion, normalizarReporte, ordenarReportes, gruposOrdenados, esc, $, $$, fmtFecha, nombreMes, hoyISO, toast, abrirModal, confirmar, mensajeError, marcarConexion, registrarSW, ESTADOS, contarPersonas, ESTADOS_ORACION, fmtDinero } from './app.js';
         import { pdfReporte, pdfConsolidado, pdfMensual, excel, enviarWhatsApp, asistenciaEquipo, conteo, detalleHTML, cargarFotosEn, cifrasDe } from './informes.js';
+        import { CANALES, enviarAviso, avisosActivos } from './avisos.js';
         marcarConexion(); registrarSW();
 
         const { api, perfil } = await exigirSesion(['administrador']);
@@ -591,9 +627,50 @@
 
         // ---------------- Ajustes
         function pintarAjustes() {
-            if (document.activeElement?.closest('#fAjustes')) return;
-            $('#ajNombre').value = config.ajustes.nombreIglesia; $('#ajWa').value = config.ajustes.whatsapp;
+            if (!document.activeElement?.closest('#fAjustes')) { $('#ajNombre').value = config.ajustes.nombreIglesia; $('#ajWa').value = config.ajustes.whatsapp; }
+            if (document.activeElement?.closest('#fAvisos')) return;
+            const a = config.avisos || {};
+            $('#avCanal').value = a.canal || ''; $('#avTgToken').value = a.telegramToken || ''; $('#avTgChat').value = a.telegramChat || '';
+            $('#avNtfy').value = a.ntfyTema || ''; $('#avWaTel').value = a.waTelefono || config.ajustes.whatsapp || ''; $('#avWaKey').value = a.waApikey || '';
+            mostrarCanal();
         }
+        // ---------------- Avisos al celular
+        $('#avCanal').innerHTML = Object.entries(CANALES).map(([k, t]) => `<option value="${k}">${esc(t)}</option>`).join('');
+        const temaNuevo = () => 'misiones-' + Array.from(crypto.getRandomValues(new Uint8Array(8)), b => b.toString(36).padStart(2, '0')).join('').slice(0, 14);
+        function mostrarCanal() {
+            const c = $('#avCanal').value;
+            $$('[data-canal]').forEach(d => d.classList.toggle('oculto', d.dataset.canal !== c));
+            if (c === 'ntfy' && !$('#avNtfy').value) $('#avNtfy').value = temaNuevo();
+            $('#avProbar').disabled = !c;
+        }
+        $('#avCanal').addEventListener('change', mostrarCanal);
+        $('#avNtfyNuevo').addEventListener('click', () => { $('#avNtfy').value = temaNuevo(); });
+        const leerAvisos = () => ({ canal: $('#avCanal').value, telegramToken: $('#avTgToken').value.trim(), telegramChat: $('#avTgChat').value.trim(),
+            ntfyTema: $('#avNtfy').value.trim(), waTelefono: $('#avWaTel').value.replace(/\D/g, ''), waApikey: $('#avWaKey').value.trim() });
+        $('#avTgBuscar').addEventListener('click', async () => {
+            const token = $('#avTgToken').value.trim();
+            if (!token) { toast('Primero pega el token del bot.', 'aviso'); return; }
+            try {
+                const r = await (await fetch(`https://api.telegram.org/bot${encodeURIComponent(token)}/getUpdates`)).json();
+                const chat = (r.result || []).map(u => (u.message || u.channel_post || {}).chat).filter(Boolean).pop();
+                if (!r.ok) throw new Error(r.description || 'token');
+                if (!chat) { toast('El bot aún no recibe mensajes. Envíale "hola" desde Telegram y vuelve a intentar.', 'aviso'); return; }
+                $('#avTgChat').value = chat.id; toast('Número de chat encontrado: ' + (chat.first_name || chat.title || chat.id) + '.');
+            } catch (ex) { toast('No se pudo consultar Telegram. Revisa el token y tu conexión.', 'error'); }
+        });
+        $('#avProbar').addEventListener('click', async () => {
+            const a = leerAvisos();
+            if (!avisosActivos(a)) { toast('Completa los datos del canal elegido.', 'aviso'); return; }
+            try { await enviarAviso(a, '✅ Prueba de avisos de Reportes misioneros. Así te llegará cada nuevo reporte.'); toast('Mensaje de prueba enviado. Revisa tu celular.'); }
+            catch (ex) { toast('No se pudo enviar: ' + ex.message, 'error'); }
+        });
+        $('#fAvisos').addEventListener('submit', async e => {
+            e.preventDefault();
+            const a = leerAvisos();
+            if (a.canal && !avisosActivos(a)) { toast('Completa los datos del canal elegido antes de guardar.', 'aviso'); return; }
+            config.avisos = a;
+            await guardarConfig(a.canal ? 'Avisos activados.' : 'Avisos desactivados.');
+        });
         $('#fAjustes').addEventListener('submit', async e => {
             e.preventDefault();
             const wa = $('#ajWa').value.replace(/\D/g, '');

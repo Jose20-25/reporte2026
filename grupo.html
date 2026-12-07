@@ -177,6 +177,7 @@
     <script type="module">
         import { exigirSesion, normalizarReporte, ordenarReportes, esc, $, $$, fmtFecha, hoyISO, toast, abrirModal, confirmar, mensajeError, marcarConexion, registrarSW, ESTADOS, TIPOS_PERSONA, contarPersonas, ESTADOS_ORACION, reducirImagen, puedeEditar, fmtDinero } from './app.js';
         import { pdfReporte, enviarWhatsApp, asistenciaEquipo, conteo, detalleHTML, cargarFotosEn } from './informes.js';
+        import { encolarAviso, procesarAvisos, textoAviso, avisosActivos } from './avisos.js';
         marcarConexion(); registrarSW();
 
         const { api, perfil } = await exigirSesion(['lider', 'administrador']);
@@ -411,6 +412,11 @@
             $('#borradorAviso').textContent = 'Lo que escribas se guarda solo en este teléfono hasta que envíes el reporte.';
             const r = normalizarReporte({ id, ...reporte, numFotos: fotosGuardadas.length }, config);
             const cp = contarPersonas(r.personas);
+            // Aviso automático al administrador (sale cuando el reporte llega al sistema)
+            if (!esAdmin && avisosActivos(config.avisos)) {
+                encolarAviso(id, textoAviso(r));
+                enviado.then(() => procesarAvisos(config.avisos, reportes)).catch(() => {});
+            }
             abrirModal({
                 titulo: 'Reporte guardado',
                 cuerpo: `<div class="exito"><div class="sello-ok" aria-hidden="true">✓</div>
@@ -433,7 +439,9 @@
         api.escucharReportes({ grupoId }, lista => {
             reportes = ordenarReportes(lista.map(r => normalizarReporte(r, config)));
             pintarReportes(); pintarEquipo();
+            procesarAvisos(config.avisos, reportes);
         }, ex => { console.error(ex); toast(mensajeError(ex), 'error'); });
+        addEventListener('online', () => setTimeout(() => procesarAvisos(config.avisos, reportes), 4000));
 
         function pintarReportes() {
             const fil = $('#filtroFilial').value;

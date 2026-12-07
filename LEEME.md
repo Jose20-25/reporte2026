@@ -65,6 +65,12 @@ reporte como **revisado** y puede dejar un comentario que el grupo ve.
 En el panel: gráficas por mes, agenda de próximas visitas, avisos (reportes sin revisar, grupos sin reportar, filiales
 sin visita), **informe mensual** en PDF comparado con el mes anterior, PDF consolidado y **Excel** con varias hojas.
 
+## Avisos al celular
+
+En el panel, **Ajustes → Avisos al celular**, el administrador elige cómo recibir un mensaje automático cada vez que un
+grupo envía su reporte: Telegram (con un bot propio), notificación con la app ntfy, o WhatsApp por CallMeBot. El
+mensaje lo envía el teléfono del grupo cuando el reporte llega al sistema; si reportó sin señal, sale al volver la conexión.
+
 ## Seguridad
 
 - Las contraseñas ya no están en el código. Las maneja Firebase Authentication.
