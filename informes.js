@@ -69,22 +69,53 @@ table.equipo small { color: #51635a; }
 .texto { padding: 6px 10px; min-height: 0; }
 .comentario { border-left-color: #2f8a57; background: #eef7f1; }
 .anexo { margin-top: 22px; }
+/* Informe compacto para dejar espacio a las firmas en la primera hoja */
+.membrete { grid-template-columns: 48px 1fr 48px; padding-bottom: 7px; }
+.membrete img { width: 48px; height: 48px; }
+.titulo { margin: 8px 0 6px; }
+.titulo h1 { font-size: 15pt; }
+.ficha { margin-bottom: 7px; }
+.ficha div { padding: 4px 8px; }
+.cifras.seis .cifra { padding: 4px 7px; }
+.cifras.seis .cifra b { font-size: 13pt; }
+h2 { margin: 8px 0 4px; font-size: 10.5pt; }
+td, th { padding: 4px 8px; }
+table.equipo td { padding: 2px 7px; }
+.texto { padding: 4px 9px; }
+.hoja .meta { margin-bottom: 4px; }
+.hoja { font-size: 10pt; line-height: 1.38; }
+.hoja table td, .hoja table th { font-size: 9.5pt; padding-top: 3px; padding-bottom: 3px; }
+.hoja table.equipo td { padding-top: 1px; padding-bottom: 1px; font-size: 9pt; }
+.hoja .est { padding: 0 8px; line-height: 1.35; font-size: 8pt; }
+.textos { display: grid; grid-template-columns: 1fr 1fr; gap: 0 16px; align-items: start; }
+@media (max-width: 640px) { .textos { grid-template-columns: 1fr; } }
+@media print { .textos { grid-template-columns: 1fr 1fr; } }
 .anexo .fotos img { height: 170px; }
 .vacio-lista { font-size: 9pt; font-style: italic; margin-top: 8px; }
-.firmas { margin-top: 28px; }
+.bloque-firmas { margin-top: 8px; }
+.firmas { font-size: 8.5pt !important; line-height: 1.25; }
+.firmas { margin-top: 0; gap: 22px; }
+.firmas div { border-top: none; padding-top: 0; }
+.firmas .firma { border: 1px solid #d5ded8; border-radius: 6px; padding: 4px 12px 6px; }
+.firmas .espacio { height: 16mm; }
+.firmas .linea { border-top: 1px solid #16261f; padding-top: 5px; font-weight: 700; }
+.firmas .linea small { font-weight: 400; }
+.fecha-firma { margin: 5px 0 0; font-size: 8pt; color: #51635a; text-align: left; }
 h2 { margin: 12px 0 5px; }
 thead { display: table-header-group; }
 tr { break-inside: avoid; }
 @media (max-width: 640px) { .ficha { grid-template-columns: 1fr 1fr; } .cifras.seis { grid-template-columns: repeat(3, 1fr); } .dos { grid-template-columns: 1fr; } }
 @media print { .ficha { grid-template-columns: repeat(4, 1fr); } .cifras.seis { grid-template-columns: repeat(6, 1fr); } .dos { grid-template-columns: 1fr 1fr; } }
-@media print { .barra { display: none; } .hoja { padding: 0; } }
+@media print { .barra { display: none; } .hoja { padding: 0; } .pie { display: none; } }
 `;
+
+const cssTexto = t => String(t ?? '').replace(/[\\"]/g, ' ').replace(/[\r\n<>]/g, ' ');
 
 function documento(titulo, cuerpo, ajustes) {
     return `<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><base href="${esc(ORIGEN)}">
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(titulo)}</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Bricolage+Grotesque:opsz,wght@12..96,700&display=swap" rel="stylesheet">
-<style>${ESTILO}</style></head><body>
+<style>${ESTILO}@page { @bottom-left { content: "${cssTexto(ajustes.nombreIglesia + ' · Generado el ' + fmtFecha(hoyISO(), true))}"; font: 8pt Arial, sans-serif; color: #8a9a92; } }</style></head><body>
 <div class="barra"><button onclick="print()">Guardar como PDF o imprimir</button><button class="sec" onclick="close()">Cerrar</button></div>
 <main class="hoja">${cuerpo}
 <div class="pie"><span>${esc(ajustes.nombreIglesia)} · Reportes misioneros</span><span>Generado el ${esc(fmtFecha(hoyISO(), true))}</span></div>
@@ -152,14 +183,15 @@ ${r.personas.length ? `<div class="evitar"><h2>Personas nuevas y decisiones de f
 ${tablaPersonas(r.personas)}</div>` : ''}
 <div class="evitar"><h2>Equipo misionero <small>· asistieron ${c.asistio}, faltaron ${c.falta}, con permiso ${c.permiso}</small></h2>
 <div class="dos">${colEquipo(r.equipo.slice(0, mitad))}${colEquipo(r.equipo.slice(mitad))}</div></div>
-${llenos.map(([t, v]) => `<div class="evitar"><h2>${t}</h2><p class="texto">${esc(v)}</p></div>`).join('')}
+${llenos.length ? `<div class="textos">${llenos.map(([t, v]) => `<div class="evitar"><h2>${t}</h2><p class="texto">${esc(v)}</p></div>`).join('')}</div>` : ''}
 ${vacios.length ? `<p class="meta vacio-lista">Sin información registrada en: ${esc(vacios.join(', '))}.</p>` : ''}
 ${r.revision?.comentario ? `<div class="evitar"><h2>Comentario del administrador</h2><p class="texto comentario">${esc(r.revision.comentario)}<br><small>— ${esc(r.revision.por)}, ${esc(fmtFecha(r.revision.fecha))}</small></p></div>` : ''}
-<div class="firmas evitar">
-<div>${esc(r.lider)}<small>Encargado del ${esc(grupo.nombre || r.grupo)}</small></div>
-<div>${esc(pastor) || '&nbsp;'}<small>Pastor de la filial</small></div>
-<div>&nbsp;<small>Recibido por</small></div>
-</div>
+<div class="evitar bloque-firmas">
+<div class="firmas">
+<div class="firma"><div class="espacio"></div><div class="linea">${esc(r.lider)}<small>Encargado del ${esc(grupo.nombre || r.grupo)}</small></div><p class="fecha-firma">Fecha: ____________________</p></div>
+<div class="firma"><div class="espacio"></div><div class="linea">${esc(pastor) || '&nbsp;'}<small>Pastor de la filial</small></div><p class="fecha-firma">Fecha: ____________________</p></div>
+<div class="firma"><div class="espacio"></div><div class="linea">&nbsp;<small>Recibido por (administración)</small></div><p class="fecha-firma">Fecha: ____________________</p></div>
+</div></div>
 ${fotos.length ? `<div class="evitar anexo"><h2>Anexo: fotos de la actividad</h2><div class="fotos">${fotos.map(f => `<img src="${f}" alt="">`).join('')}</div></div>` : ''}`;
 }
 
