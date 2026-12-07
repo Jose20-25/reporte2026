@@ -436,6 +436,7 @@
         function pintarGrupos() {
             $('#listaGrupos').innerHTML = gruposOrdenados(config).map(g => `<div class="tarjeta">
                 <div class="cab"><span class="emoji">${esc(g.emoji || '👥')}</span><div><h3>${esc(g.nombre)}</h3><p>${esc(g.lider)}</p></div></div>
+                <p class="pequeno muted">Origen del grupo: <b>${esc(g.origen || 'Iglesia Central')}</b></p>
                 <p class="nombres">${g.auxiliares.length} integrantes: ${esc(g.auxiliares.map(a => a.nombre).join(', '))}</p>
                 <p class="pequeno muted">${reportes.filter(r => r.grupoId === g.id).length} reportes</p>
                 <div class="pie"><button class="btn btn-sec btn-chico" data-editar-grupo="${esc(g.id)}">Editar</button><a class="btn btn-sec btn-chico" href="grupo.html?g=${encodeURIComponent(g.id)}">Reportar por este grupo</a></div></div>`).join('');
@@ -443,14 +444,14 @@
         $('#listaGrupos').addEventListener('click', e => { const b = e.target.closest('[data-editar-grupo]'); if (b) editarGrupo(b.dataset.editarGrupo); });
         $('#nuevoGrupo').addEventListener('click', () => editarGrupo(''));
         function editarGrupo(id) {
-            const g = config.grupos[id] || { nombre: `Grupo N°${Object.keys(config.grupos).length + 1}`, lider: '', emoji: '👥', mision: '', auxiliares: [] };
+            const g = config.grupos[id] || { nombre: `Grupo N°${Object.keys(config.grupos).length + 1}`, lider: '', emoji: '👥', origen: 'Iglesia Central', auxiliares: [] };
             const dlg = abrirModal({
                 titulo: id ? `Editar ${g.nombre}` : 'Nuevo grupo',
-                cuerpo: `<form id="fGrupo" class="rejilla">
+                cuerpo: `<form id="formEditarGrupo" class="rejilla">
                     <div class="rejilla c2"><label class="campo"><span>Nombre del grupo</span><input name="nombre" required maxlength="60" value="${esc(g.nombre)}"></label>
                     <label class="campo"><span>Emoji</span><input name="emoji" maxlength="8" value="${esc(g.emoji || '')}"></label></div>
                     <label class="campo"><span>Encargado del grupo</span><input name="lider" required maxlength="80" value="${esc(g.lider)}"></label>
-                    <label class="campo"><span>Filial de origen</span><select name="mision"><option value="">Ninguna</option>${config.filiales.map(f => `<option${f.mision === g.mision ? ' selected' : ''}>${esc(f.mision)}</option>`).join('')}</select><small>Se marca primero al hacer un reporte.</small></label>
+                    <label class="campo"><span>Origen del grupo</span><input name="origen" maxlength="60" value="${esc(g.origen || 'Iglesia Central')}"><small>La iglesia de donde sale el grupo a visitar las filiales.</small></label>
                     <label class="campo"><span>Integrantes</span><textarea name="aux" rows="9" placeholder="Un nombre por línea">${esc(g.auxiliares.map(a => a.nombre).join('\n'))}</textarea><small>Un nombre por línea. Los reportes ya guardados no cambian.</small></label>
                     <p class="error" id="eGrupo"></p></form>`,
                 acciones: [
@@ -460,15 +461,15 @@
                         delete config.grupos[id]; if (await guardarConfig('Grupo eliminado.')) d.close();
                     } }] : []),
                     { texto: 'Cancelar', onClick: d => d.close() },
-                    { texto: 'Guardar', clase: 'btn-pri', submit: true, form: 'fGrupo' }
+                    { texto: 'Guardar', clase: 'btn-pri', submit: true, form: 'formEditarGrupo' }
                 ]
             });
-            $('#fGrupo', dlg).addEventListener('submit', async e => {
+            $('#formEditarGrupo', dlg).addEventListener('submit', async e => {
                 e.preventDefault();
                 const f = new FormData(e.target);
                 if (!f.get('nombre').trim() || !f.get('lider').trim()) { $('#eGrupo', dlg).textContent = 'Escribe el nombre del grupo y su encargado.'; return; }
                 const nuevoId = id || (f.get('nombre').toLowerCase().normalize('NFD').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'grupo') + '-' + Date.now().toString(36).slice(-4);
-                config.grupos[nuevoId] = { ...g, nombre: f.get('nombre').trim(), emoji: f.get('emoji').trim(), lider: f.get('lider').trim(), mision: f.get('mision'),
+                config.grupos[nuevoId] = { ...g, nombre: f.get('nombre').trim(), emoji: f.get('emoji').trim(), lider: f.get('lider').trim(), origen: f.get('origen').trim() || 'Iglesia Central',
                     auxiliares: f.get('aux').split('\n').map(s => s.trim()).filter(Boolean).map(nombre => ({ nombre })) };
                 if (await guardarConfig(id ? 'Grupo actualizado.' : 'Grupo creado. Ahora crea su usuario en la pestaña Usuarios.')) dlg.close();
             });

@@ -213,7 +213,7 @@
         // ---------------- Formulario
         const form = $('#formRep');
         const filialesActivas = config.filiales.filter(f => f.activa !== false);
-        const filialCasa = filialesActivas.find(f => f.mision === grupo.mision) || filialesActivas[0];
+        const filialCasa = filialesActivas.length === 1 ? filialesActivas[0] : null;
         $('#filiales').innerHTML = filialesActivas.map(f => `
             <label class="filial-op"><input type="radio" name="filial" value="${esc(f.id)}" required>
                 <img src="${esc(f.logo || 'logo/Central.png')}" alt="" loading="lazy">

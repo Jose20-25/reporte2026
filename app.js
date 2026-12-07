@@ -35,6 +35,7 @@ export function normalizarConfig(c) {
     if (!c || typeof c !== 'object') return base;
     const grupos = c.grupos && Object.keys(c.grupos).length ? c.grupos : base.grupos;
     Object.values(grupos).forEach(g => {
+        g.origen = g.origen || 'Iglesia Central';
         g.auxiliares = (Array.isArray(g.auxiliares) ? g.auxiliares : []).map(a => typeof a === 'string' ? { nombre: a } : { nombre: a.nombre || '' }).filter(a => a.nombre);
     });
     const filiales = (Array.isArray(c.filiales) && c.filiales.length ? c.filiales : base.filiales)
