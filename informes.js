@@ -1,5 +1,5 @@
 // Informes: PDF (por impresión del navegador), Excel (CSV) y resumen para WhatsApp.
-import { esc, fmtFecha, nombreMes, ESTADOS, gruposOrdenados, hoyISO, TIPOS_PERSONA, contarPersonas, ESTADOS_ORACION, fmtDinero } from './app.js';
+import { esc, fmtFecha, nombreMes, ESTADOS, gruposOrdenados, hoyISO, TIPOS_PERSONA, contarPersonas, ESTADOS_ORACION, fmtDinero, ESTADOS_SEGUIMIENTO } from './app.js';
 
 const ORIGEN = location.href.replace(/[^/]*$/, '');
 const conteo = equipo => equipo.reduce((c, m) => (c[m.estado] = (c[m.estado] || 0) + 1, c), { asistio: 0, falta: 0, permiso: 0 });
@@ -402,6 +402,45 @@ ${sinReporte.length ? `<p class="texto" style="border-color:#b93a2b">Sin reporte
 <div class="salto"><h2>Detalle de reportes del mes</h2><table><thead><tr><th>Fecha</th><th>Grupo</th><th>Filial</th><th>Actividad</th><th class="num">Asistentes</th><th class="num">Nuevos</th><th class="num">Ofrenda</th><th>Revisado</th></tr></thead><tbody>
 ${delMes.map(r => `<tr><td>${esc(fmtFecha(r.fecha))}</td><td>${esc(r.grupo)}</td><td>${esc(r.mision)}</td><td>${esc(r.tipo)}</td><td class="num">${r.total}</td><td class="num">${r.personas.length}</td><td class="num">${esc(fmtDinero(r.ofrenda))}</td><td>${r.revision ? 'Sí' : 'No'}</td></tr>`).join('') || '<tr><td colspan="8" class="vacio">Sin reportes este mes</td></tr>'}</tbody></table></div>`;
     abrirVentana('Informe mensual', documento(`Informe mensual ${ym}`, cuerpo, config.ajustes));
+}
+
+// ---------------------------------------------------------------- Informe anual
+export function pdfAnual(todos, config, anio, seguimiento = []) {
+    const delAnio = todos.filter(r => r.fecha.startsWith(anio));
+    const previo = todos.filter(r => r.fecha.startsWith(String(anio - 1)));
+    const A = cifrasDe(delAnio), B = cifrasDe(previo);
+    const hayPrevio = previo.length > 0;
+    const meses = Array.from({ length: 12 }, (_, i) => `${anio}-${String(i + 1).padStart(2, '0')}`);
+    const filaMes = meses.map(m => { const c = cifrasDe(delAnio.filter(r => r.fecha.startsWith(m))); return { m, c }; });
+    const maxMes = Math.max(1, ...filaMes.map(x => x.c.total));
+    const fila = (nombre, a, extra = '') => `<tr><td>${esc(nombre)}</td><td class="num">${a.n}</td><td class="num">${a.total}</td><td class="num">${a.nuevos}</td><td class="num">${a.decisiones}</td><td class="num">${esc(fmtDinero(a.ofrenda))}</td>${extra}</tr>`;
+    const porFilial = config.filiales.map(f => fila(f.mision, cifrasDe(delAnio.filter(r => r.filialId === f.id)))).join('');
+    const porGrupo = gruposOrdenados(config).map(g => {
+        const rs = delAnio.filter(r => r.grupoId === g.id);
+        const eq = rs.reduce((a, r) => { const c = conteo(r.equipo); a.si += c.asistio; a.n += r.equipo.length; return a; }, { si: 0, n: 0 });
+        return fila(`${g.nombre} · ${g.lider}`, cifrasDe(rs), `<td class="num">${eq.n ? Math.round(100 * eq.si / eq.n) + '%' : '—'}</td>`);
+    }).join('');
+    const segAnio = seguimiento.filter(x => x.r.fecha.startsWith(anio));
+    const cuentaSeg = Object.keys(ESTADOS_SEGUIMIENTO).map(k => [ESTADOS_SEGUIMIENTO[k], segAnio.filter(x => x.estado === k).length]);
+    const cifra = (v, t, d, cls = '') => `<div class="cifra ${cls}"><b>${v}</b><span>${t}</span>${hayPrevio ? `<span style="display:block;margin-top:2px">${d} <span class="muted">vs ${anio - 1}</span></span>` : ''}</div>`;
+    const cuerpo = `${membrete(config.ajustes, 'Departamento de Misiones')}
+<h1>Informe anual de misiones ${esc(anio)}</h1>
+<p class="meta">${delAnio.length} reportes de ${gruposOrdenados(config).length} grupos en ${config.filiales.length} filiales</p>
+<div class="cifras evitar">
+${cifra(A.n, 'Visitas realizadas', delta(A.n, B.n))}
+${cifra(A.total, 'Personas alcanzadas', delta(A.total, B.total), 'total')}
+${cifra(A.nuevos, 'Personas nuevas', delta(A.nuevos, B.nuevos))}
+${cifra(A.decisiones, 'Decisiones de fe', delta(A.decisiones, B.decisiones))}
+</div>
+<p class="meta">Adultos ${A.adultos} · Niños ${A.ninos} · Aceptaron a Cristo ${A.acepto} · Reconciliaciones ${A.reconcilio} · Quieren bautizarse ${A.bautismo} · Ofrendas ${esc(fmtDinero(A.ofrenda))}</p>
+<div class="evitar"><h2>Mes a mes</h2><table><thead><tr><th>Mes</th><th class="num">Visitas</th><th class="num">Asistentes</th><th style="width:38%"></th><th class="num">Nuevos</th><th class="num">Decisiones</th><th class="num">Ofrenda</th></tr></thead><tbody>
+${filaMes.map(({ m, c }) => `<tr><td>${esc(nombreMes(m, true).split(' ')[0].replace(/^./, x => x.toUpperCase()))}</td><td class="num">${c.n}</td><td class="num">${c.total}</td><td><span style="display:block;height:8px;border-radius:4px;background:#2f6b4f;width:${Math.round(100 * c.total / maxMes)}%;-webkit-print-color-adjust:exact;print-color-adjust:exact"></span></td><td class="num">${c.nuevos}</td><td class="num">${c.decisiones}</td><td class="num">${esc(fmtDinero(c.ofrenda))}</td></tr>`).join('')}
+</tbody></table></div>
+<div class="evitar"><h2>Por filial</h2><table><thead><tr><th>Filial</th><th class="num">Visitas</th><th class="num">Asistentes</th><th class="num">Nuevos</th><th class="num">Decisiones</th><th class="num">Ofrenda</th></tr></thead><tbody>${porFilial}</tbody></table></div>
+<div class="evitar"><h2>Por grupo misionero</h2><table><thead><tr><th>Grupo</th><th class="num">Reportes</th><th class="num">Asistentes</th><th class="num">Nuevos</th><th class="num">Decisiones</th><th class="num">Ofrenda</th><th class="num">Equipo</th></tr></thead><tbody>${porGrupo}</tbody></table></div>
+${segAnio.length ? `<div class="evitar"><h2>Seguimiento de personas nuevas</h2><p class="meta">${cuentaSeg.map(([t, n]) => `${t}: <b>${n}</b>`).join(' · ')}</p>
+<table><thead><tr><th>Nombre</th><th>Tipo</th><th>Filial</th><th>Fecha</th><th>Seguimiento</th></tr></thead><tbody>${segAnio.map(x => `<tr><td>${esc(x.nombre)}</td><td>${esc(TIPOS_PERSONA[x.tipo] || x.tipo || '')}</td><td>${esc(x.r.mision)}</td><td>${esc(fmtFecha(x.r.fecha))}</td><td>${esc(ESTADOS_SEGUIMIENTO[x.estado])}${x.nota ? ` · ${esc(x.nota)}` : ''}</td></tr>`).join('')}</tbody></table></div>` : ''}`;
+    abrirVentana(`Informe anual ${anio}`, documento(`Informe anual ${anio}`, cuerpo, config.ajustes));
 }
 
 // ---------------------------------------------------------------- Excel (.xlsx) con varias hojas

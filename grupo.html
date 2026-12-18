@@ -19,10 +19,10 @@
 
     <main class="contenedor">
         <nav class="pestanas inferior" role="tablist" aria-label="Secciones">
-            <button role="tab" aria-selected="true" data-tab="nuevo"><span class="ico" aria-hidden="true">📝</span>Reportar</button>
-            <button role="tab" aria-selected="false" data-tab="reportes"><span class="ico" aria-hidden="true">📋</span>Reportes</button>
-            <button role="tab" aria-selected="false" data-tab="oracion"><span class="ico" aria-hidden="true">🙏</span>Oración</button>
-            <button role="tab" aria-selected="false" data-tab="equipo"><span class="ico" aria-hidden="true">👥</span>Equipo</button>
+            <button role="tab" aria-selected="true" data-tab="nuevo"><span data-ico="reportar"></span>Reportar</button>
+            <button role="tab" aria-selected="false" data-tab="reportes"><span data-ico="reportes"></span>Reportes</button>
+            <button role="tab" aria-selected="false" data-tab="oracion"><span data-ico="oracion"></span>Oración</button>
+            <button role="tab" aria-selected="false" data-tab="equipo"><span data-ico="equipo"></span>Equipo</button>
         </nav>
 
         <div id="cargando" class="cargando">Cargando tu grupo…</div>
@@ -175,7 +175,7 @@
     </main>
 
     <script type="module">
-        import { exigirSesion, normalizarReporte, ordenarReportes, esc, $, $$, fmtFecha, hoyISO, toast, abrirModal, confirmar, mensajeError, marcarConexion, registrarSW, ESTADOS, TIPOS_PERSONA, contarPersonas, ESTADOS_ORACION, reducirImagen, puedeEditar, fmtDinero } from './app.js';
+        import { exigirSesion, normalizarReporte, ordenarReportes, esc, $, $$, fmtFecha, hoyISO, toast, abrirModal, confirmar, mensajeError, marcarConexion, registrarSW, ESTADOS, TIPOS_PERSONA, contarPersonas, ESTADOS_ORACION, reducirImagen, puedeEditar, fmtDinero, pintarIconos } from './app.js';
         import { pdfReporte, enviarWhatsApp, asistenciaEquipo, conteo, detalleHTML, cargarFotosEn } from './informes.js';
         import { encolarAviso, procesarAvisos, textoAviso, avisosActivos } from './avisos.js';
         marcarConexion(); registrarSW();
@@ -196,6 +196,7 @@
         $('#cargando').remove();
 
         // ---------------- Pestañas
+        pintarIconos();
         const TABS = ['nuevo', 'reportes', 'oracion', 'equipo'];
         function irA(tab) {
             $$('[data-tab]').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === tab));
@@ -213,6 +214,10 @@
 
         // ---------------- Formulario
         const form = $('#formRep');
+        // En el celular, al escribir se ocultan las pestañas para dar espacio al teclado y al formulario.
+        let tEsc;
+        form.addEventListener('focusin', e => { if (e.target.matches('input:not([type=radio]):not([type=checkbox]):not([type=file]), textarea, select')) { clearTimeout(tEsc); document.body.classList.add('escribiendo'); } });
+        form.addEventListener('focusout', () => { tEsc = setTimeout(() => document.body.classList.remove('escribiendo'), 150); });
         const filialesActivas = config.filiales.filter(f => f.activa !== false);
         const filialCasa = filialesActivas.length === 1 ? filialesActivas[0] : null;
         $('#filiales').innerHTML = filialesActivas.map(f => `
@@ -457,7 +462,7 @@
                 const dd = Number(r.fecha.slice(8, 10));
                 return `<button class="rep" data-id="${esc(r.id)}" type="button">
                     <div class="dia"><b>${dd}</b><small>${esc(fmtFecha(r.fecha).split(' ')[1])}</small></div>
-                    <div><h4>${esc(r.mision)}</h4><div class="sub">${esc(r.tipo)}${r.personas.length ? ` · ${r.personas.length} nuevos` : ''}</div>
+                    <div><h4>${esc(r.mision)}</h4><div class="sub">${esc(r.tipo)}${r.personas.length ? ` · ${r.personas.length} ${r.personas.length === 1 ? 'nuevo' : 'nuevos'}` : ''}</div>
                         <div class="chips-rep">${r.pendiente ? '<span class="chip pend">Pendiente de envío</span>' : r.revision ? '<span class="chip si">Revisado</span>' : '<span class="chip">Sin revisar</span>'}${r.revision?.comentario ? '<span class="chip">💬 Comentario</span>' : ''}${puedeEditar(r, perfil) && !esAdmin ? '<span class="chip perm">Se puede corregir</span>' : ''}</div></div>
                     <div class="cifra"><b>${r.total}</b><small>asistentes</small></div></button>`;
             }).join('') : `<div class="vacio"><b>Todavía no hay reportes</b>Cuando guardes tu primer reporte aparecerá aquí.</div>`;

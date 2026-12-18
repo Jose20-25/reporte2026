@@ -178,9 +178,9 @@ async function crearBackendFirebase() {
             return normalizarConfig(s.exists() ? s.data() : null);
         },
         guardarConfig: config => fs.setDoc(d('configuracion', 'grupos'), normalizarConfig(config)),
-        escucharReportes({ grupoId } = {}, cb, onError) {
+        escucharReportes({ grupoId, desde } = {}, cb, onError) {
             const col = fs.collection(db, 'reportes');
-            const q = grupoId ? fs.query(col, fs.where('grupoId', '==', grupoId)) : col;
+            const q = grupoId ? fs.query(col, fs.where('grupoId', '==', grupoId)) : desde ? fs.query(col, fs.where('fecha', '>=', desde)) : col;
             return fs.onSnapshot(q, { includeMetadataChanges: true }, snap => {
                 cb(snap.docs.map(x => ({ id: x.id, ...x.data({ serverTimestamps: 'estimate' }), pendiente: x.metadata.hasPendingWrites })));
             }, onError);
@@ -213,6 +213,12 @@ async function crearBackendFirebase() {
             return b.commit();
         },
         actualizarReporte: (id, data) => fs.updateDoc(d('reportes', id), data),
+        guardarSeguimiento: (id, clave, valor) => fs.updateDoc(d('reportes', id), { ['seguimiento.' + clave]: valor }),
+        async respaldo() {
+            const leer = async nombre => (await fs.getDocs(fs.collection(db, nombre))).docs.map(x => ({ id: x.id, ...x.data() }));
+            const [reportes, oracion, cfg] = await Promise.all([leer('reportes'), leer('oracion'), fs.getDoc(d('configuracion', 'grupos'))]);
+            return { config: cfg.data() || null, reportes, oracion };
+        },
         revisarReporte: (id, comentario) => fs.updateDoc(d('reportes', id), { revision: { estado: 'revisado', comentario: comentario || '', fecha: new Date().toISOString(), por: perfilActual.nombre } }),
         escucharOracion({ grupoId } = {}, cb, onError) {
             const col = fs.collection(db, 'oracion');
@@ -358,8 +364,8 @@ function crearBackendDemo() {
         configurarSistema: async () => { throw err('app/demo'); },
         obtenerConfig: () => espera(normalizarConfig(st.config)),
         async guardarConfig(c) { st.config = normalizarConfig(c); guardar(); },
-        escucharReportes({ grupoId } = {}, cb) {
-            const emitir = () => cb(Object.entries(st.reportes).filter(([, r]) => !grupoId || r.grupoId === grupoId).map(([id, r]) => ({ id, ...r, pendiente: false })));
+        escucharReportes({ grupoId, desde } = {}, cb) {
+            const emitir = () => cb(Object.entries(st.reportes).filter(([, r]) => (!grupoId || r.grupoId === grupoId) && (!desde || r.fecha >= desde)).map(([id, r]) => ({ id, ...JSON.parse(JSON.stringify(r)), pendiente: false })));
             oyentes.add(emitir); setTimeout(emitir, 50);
             return () => oyentes.delete(emitir);
         },
@@ -380,6 +386,8 @@ function crearBackendDemo() {
         obtenerFotos: id => espera(st.fotos[id] || []),
         async eliminarReporte(id) { delete st.reportes[id]; delete st.fotos[id]; guardar(); },
         async actualizarReporte(id, data) { Object.assign(st.reportes[id], data); guardar(); },
+        async guardarSeguimiento(id, clave, valor) { (st.reportes[id].seguimiento ||= {})[clave] = valor; guardar(); },
+        async respaldo() { return { config: st.config, reportes: Object.entries(st.reportes).map(([id, r]) => ({ id, ...r })), oracion: Object.entries(st.oracion).map(([id, o]) => ({ id, ...o })) }; },
         async revisarReporte(id, comentario) { st.reportes[id].revision = { estado: 'revisado', comentario: comentario || '', fecha: new Date().toISOString(), por: perfil.nombre }; guardar(); },
         escucharOracion({ grupoId } = {}, cb) {
             const emitir = () => cb(Object.entries(st.oracion).filter(([, o]) => !grupoId || o.grupoId === grupoId).map(([id, o]) => ({ id, ...o })));
@@ -554,3 +562,34 @@ export const puedeEditar = (r, perfil) => perfil.rol === 'administrador'
     || (r.creadoPor === perfil.uid && !r.revision && r.creadoEnMs && Date.now() - r.creadoEnMs < 24 * 3600 * 1000);
 
 export const fmtDinero = n => '$' + (Number(n) || 0).toFixed(2);
+
+// ---------------------------------------------------------------- Seguimiento de personas nuevas
+export const ESTADOS_SEGUIMIENTO = {
+    pendiente: 'Sin contactar',
+    contactado: 'Contactado',
+    visitado: 'Visitado',
+    congregandose: 'Se congrega'
+};
+export const claveSeguimiento = (p, i) => `${i}-${String(p.nombre || '').toLowerCase().normalize('NFD').replace(/[^a-z0-9]+/g, '').slice(0, 30)}`;
+
+// ---------------------------------------------------------------- Íconos (trazos propios, 24×24)
+const TRAZOS = {
+    reportar: '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/>',
+    reportes: '<rect x="5" y="3.5" width="14" height="17" rx="2"/><path d="M9 8h6M9 12h6M9 16h3"/>',
+    oracion: '<path d="M12 20s-7-4.3-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.7-7 10-7 10z"/>',
+    equipo: '<circle cx="9" cy="8" r="3"/><path d="M3.5 19a5.5 5.5 0 0 1 11 0"/><circle cx="17" cy="9.5" r="2.4"/><path d="M15.5 14.2A4.5 4.5 0 0 1 21 18.5"/>',
+    resumen: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
+    seguimiento: '<path d="M12 21v-8"/><path d="M12 13c0-4 3-6 7-6 0 4-3 6-7 6z"/><path d="M12 15c0-3-2.4-5-6-5 0 3 2.4 5 6 5z"/>',
+    asistencia: '<circle cx="12" cy="12" r="8.5"/><path d="M8 12.5l2.7 2.7L16.5 9.5"/>',
+    grupos: '<circle cx="12" cy="7.5" r="3"/><path d="M6 20a6 6 0 0 1 12 0"/><circle cx="4.5" cy="11" r="2"/><circle cx="19.5" cy="11" r="2"/>',
+    filiales: '<path d="M12 21s-6.5-6-6.5-11a6.5 6.5 0 0 1 13 0c0 5-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/>',
+    usuarios: '<circle cx="8.5" cy="14.5" r="4"/><path d="M11.5 11.5L20 3M17 6l2.5 2.5M15 8l1.8 1.8"/>',
+    ajustes: '<circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/>',
+    mas: '<circle cx="5.5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="18.5" cy="12" r="1.3"/>',
+    filtro: '<path d="M4 5h16l-6 8v5l-4 2v-7z"/>',
+    whatsapp: '<path d="M4 20l1.3-4A8 8 0 1 1 8 18.7z"/><path d="M9 9.5c.3 2.3 2.2 4.2 4.5 4.5l1-1.3 2 .9c-.3 1.3-1.4 2-2.6 1.8A7 7 0 0 1 8.3 10c-.2-1.2.5-2.3 1.8-2.6l.9 2z"/>'
+};
+export const icono = (nombre, clase = 'ico') => `<svg class="${clase}" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${TRAZOS[nombre] || ''}</svg>`;
+export function pintarIconos(raiz = document) {
+    raiz.querySelectorAll('[data-ico]').forEach(el => { el.outerHTML = icono(el.dataset.ico); });
+}
