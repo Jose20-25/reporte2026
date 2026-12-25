@@ -1,5 +1,5 @@
 // Informes: PDF (por impresión del navegador), Excel (CSV) y resumen para WhatsApp.
-import { esc, fmtFecha, nombreMes, ESTADOS, gruposOrdenados, hoyISO, TIPOS_PERSONA, contarPersonas, ESTADOS_ORACION, fmtDinero, ESTADOS_SEGUIMIENTO } from './app.js';
+import { esc, fmtFecha, nombreMes, ESTADOS, gruposOrdenados, hoyISO, TIPOS_PERSONA, contarPersonas, ESTADOS_ORACION, fmtDinero, ESTADOS_SEGUIMIENTO, EDADES, PRIORIDADES, ESTADOS_NECESIDAD, claveNecesidad } from './app.js';
 
 const ORIGEN = location.href.replace(/[^/]*$/, '');
 const conteo = equipo => equipo.reduce((c, m) => (c[m.estado] = (c[m.estado] || 0) + 1, c), { asistio: 0, falta: 0, permiso: 0 });
@@ -108,6 +108,42 @@ tr { break-inside: avoid; }
 @media (max-width: 640px) { .ficha { grid-template-columns: 1fr 1fr; } .cifras.seis { grid-template-columns: repeat(3, 1fr); } .dos { grid-template-columns: 1fr; } }
 @media print { .ficha { grid-template-columns: repeat(4, 1fr); } .cifras.seis { grid-template-columns: repeat(6, 1fr); } .dos { grid-template-columns: 1fr 1fr; } }
 @media print { .barra { display: none; } .hoja { padding: 0; } .pie { display: none; } }
+.banda { height: 5px; border-radius: 3px; background: var(--fc); margin: 0 0 6px; }
+.titulo.tres { display: grid; grid-template-columns: 1fr auto auto; align-items: end; gap: 14px; }
+.chispa { display: grid; gap: 2px; justify-items: center; font-size: 7.5pt; color: #51635a; }
+.chispa svg { display: block; }
+.cifras.ocho { grid-template-columns: repeat(8, 1fr); gap: 5px; margin: 0 0 4px; }
+.cifras.ocho .cifra { padding: 4px 6px; }
+.cifras.ocho .cifra b { font-size: 12.5pt; }
+.cifras.ocho .cifra span { font-size: 7.5pt; line-height: 1.15; display: block; }
+.cifras.ocho .cifra.ancha { grid-column: span 3; }
+.extras { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 6px 0 2px; }
+.extra { border: 1px solid #d5ded8; border-radius: 6px; padding: 4px 8px; font-size: 8.5pt; line-height: 1.3; }
+.extra b { display: block; font-size: 8pt; color: #2f6b4f; }
+.estrellas-pdf { color: #e2b33c; letter-spacing: 1px; font-size: 10pt; }
+.estrellas-pdf i { color: #d5ded8; font-style: normal; }
+.testimonio { border-left-color: #e2b33c; background: #fdf7e6; font-style: italic; }
+ul.necesidades { margin: 0; padding-left: 16px; font-size: 9.5pt; }
+ul.necesidades .alta { color: #9b2c20; font-weight: 700; }
+.hoja .textos h2 { margin: 6px 0 3px; font-size: 9.5pt; }
+.hoja .textos .texto { font-size: 9pt; line-height: 1.3; }
+.hoja .vacio-lista { margin: 2px 0 0; }
+.hoja .extras { margin: 4px 0 0; }
+.hoja h2 { margin: 7px 0 3px; }
+.firmas .espacio { height: 12mm; }
+.hoja .textos .texto { padding: 3px 8px; font-size: 8.8pt; }
+.hoja table.equipo td { font-size: 8.5pt; line-height: 1.25; }
+.hoja .cifras.ocho { margin-bottom: 2px; }
+.hoja .extra { padding: 3px 7px; }
+.hoja .fecha-firma { margin-top: 3px; }
+.hoja .firmas .firma { padding: 3px 10px 5px; }
+.mosaico { display: grid; grid-template-columns: 2fr 1fr; grid-auto-rows: 80px; gap: 6px; }
+.mosaico img { width: 100%; height: 100%; object-fit: cover; border-radius: 6px; }
+.mosaico img:first-child { grid-row: span 2; }
+.mosaico.uno { grid-template-columns: 1fr; grid-auto-rows: 200px; }
+.mosaico.uno img:first-child { grid-row: auto; }
+@media print { .cifras.ocho { grid-template-columns: repeat(8, 1fr); } .extras { grid-template-columns: repeat(4, 1fr); } }
+@media (max-width: 640px) { .cifras.ocho { grid-template-columns: repeat(4, 1fr); } .cifras.ocho .cifra.ancha { grid-column: span 2; } .extras { grid-template-columns: 1fr 1fr; } }
 `;
 
 const cssTexto = t => String(t ?? '').replace(/[\\"]/g, ' ').replace(/[\r\n<>]/g, ' ');
@@ -144,13 +180,38 @@ const textoOracion = r => r.oracion.length ? r.oracion.map(o => o.nombre + (o.ne
 
 function tablaPersonas(personas, conFilial) {
     if (!personas.length) return '<p class="texto vacio">No se registraron personas nuevas ni decisiones.</p>';
-    return `<table><thead><tr><th>Nombre</th><th>Teléfono</th><th>Registro</th>${conFilial ? '<th>Filial</th><th>Fecha</th>' : ''}</tr></thead><tbody>
-${personas.map(p => `<tr><td>${esc(p.nombre)}</td><td>${esc(p.telefono || '—')}</td><td>${esc(TIPOS_PERSONA[p.tipo] || p.tipo)}</td>${conFilial ? `<td>${esc(p.mision)}</td><td>${esc(fmtFecha(p.fecha))}</td>` : ''}</tr>`).join('')}</tbody></table>`;
+    const perfil = p => [EDADES[p.edad], p.sexo === 'H' ? 'Hombre' : p.sexo === 'M' ? 'Mujer' : ''].filter(Boolean).join(', ') || '—';
+    const extra = personas.some(p => p.edad || p.sexo || p.sector || p.invitadoPor);
+    return `<table><thead><tr><th>Nombre</th><th>Teléfono</th><th>Registro</th>${extra ? '<th>Edad y sexo</th><th>Sector</th><th>Lo invitó</th>' : ''}${conFilial ? '<th>Filial</th><th>Fecha</th>' : ''}</tr></thead><tbody>
+${personas.map(p => `<tr><td>${esc(p.nombre)}</td><td>${esc(p.telefono || '—')}</td><td>${esc(TIPOS_PERSONA[p.tipo] || p.tipo)}</td>${extra ? `<td>${esc(perfil(p))}</td><td>${esc(p.sector || '—')}</td><td>${esc(p.invitadoPor || '—')}</td>` : ''}${conFilial ? `<td>${esc(p.mision)}</td><td>${esc(fmtFecha(p.fecha))}</td>` : ''}</tr>`).join('')}</tbody></table>`;
 }
 
 const imgFirma = src => typeof src === 'string' && src.startsWith('data:image/') ? `<img class="img-firma" src="${src}" alt="Firma">` : '';
 
-function cuerpoReporte(r, config, fotos = []) {
+export const estrellas = n => n ? `<span class="estrellas-pdf" aria-label="${n} de 5">${'★'.repeat(n)}<i>${'★'.repeat(5 - n)}</i></span>` : '';
+export const horario = r => [r.horaInicio, r.horaFin].filter(Boolean).join(' a ');
+// Pequeña gráfica de barras: asistencia en las últimas visitas a la filial (la actual resaltada).
+function chispa(r, historial, color) {
+    const lista = historial.filter(x => x.filialId === r.filialId && x.fecha <= r.fecha && x.id !== r.id).sort((a, b) => a.fecha.localeCompare(b.fecha)).slice(-5).concat([r]);
+    if (lista.length < 2) return '';
+    const max = Math.max(1, ...lista.map(x => x.total)), W = 120, H = 34, bw = W / lista.length;
+    return `<div class="chispa"><svg width="${W}" height="${H + 10}" viewBox="0 0 ${W} ${H + 10}" aria-hidden="true">${lista.map((x, i) => {
+        const h = Math.max(2, Math.round(H * x.total / max));
+        return `<rect x="${i * bw + 2}" y="${H - h}" width="${bw - 4}" height="${h}" rx="2" fill="${x === r ? color : '#c9d6cd'}"/><text x="${i * bw + bw / 2}" y="${H + 9}" font-size="7" text-anchor="middle" fill="#51635a">${x.total}</text>`;
+    }).join('')}</svg><span>Asistencia en las últimas ${lista.length} visitas</span></div>`;
+}
+function extrasReporte(r) {
+    const cajas = [];
+    if (r.gastoTotal || r.ofrenda) cajas.push(`<div class="extra"><b>Finanzas</b>Ofrenda ${esc(fmtDinero(r.ofrenda))} · Gastos ${esc(fmtDinero(r.gastoTotal))} · Balance <strong>${esc(fmtDinero(r.ofrenda - r.gastoTotal))}</strong></div>`);
+    const m = r.material, mat = [m.tratados && `${m.tratados} tratados`, m.biblias && `${m.biblias} Biblias`, m.folletos && `${m.folletos} folletos`].filter(Boolean);
+    if (mat.length) cajas.push(`<div class="extra"><b>Material repartido</b>${esc(mat.join(', '))}</div>`);
+    const e = r.eventos, ev = [e.bautismos && `${e.bautismos} bautizados`, e.presentaciones && `${e.presentaciones} niños presentados`, e.santaCena && 'Santa Cena', e.otro].filter(Boolean);
+    if (ev.length) cajas.push(`<div class="extra"><b>Eventos especiales</b>${esc(ev.join(', '))}</div>`);
+    if (r.calificacion || r.dificultades.length) cajas.push(`<div class="extra"><b>Cómo estuvo</b>${estrellas(r.calificacion)}${r.dificultades.length ? `<br>${esc(r.dificultades.join(', '))}` : ''}</div>`);
+    return cajas.length ? `<div class="extras evitar">${cajas.join('')}</div>` : '';
+}
+
+function cuerpoReporte(r, config, fotos = [], historial = []) {
     const filial = config.filiales.find(f => f.id === r.filialId) || {};
     const grupo = config.grupos[r.grupoId] || {};
     const c = conteo(r.equipo);
@@ -159,35 +220,43 @@ function cuerpoReporte(r, config, fotos = []) {
     const pastor = r.pastorFilial || filial.pastor || '';
     const firmas = config.firmas || {};
     const dato = (t, v) => v ? `<div><dt>${t}</dt><dd>${esc(v)}</dd></div>` : '';
-    const textos = [['Actividad realizada', r.actividadRealizada], ['Próxima actividad', [r.proximaFecha ? fmtFecha(r.proximaFecha, true) : '', r.actividadProgramada].filter(Boolean).join(' · ')],
-        ['Visitas realizadas a hermanos', r.visitasRealizadas], ['Hermanos enfermos y peticiones de oración', textoOracion(r)], ['Observaciones', r.observaciones]];
+    const color = filial.color || '#2f6b4f';
+    const textos = [['Testimonio destacado', r.testimonio], ['Actividad realizada', r.actividadRealizada], ['Próxima actividad', [r.proximaFecha ? fmtFecha(r.proximaFecha, true) : '', r.actividadProgramada].filter(Boolean).join(' · ')],
+        ['Visitas realizadas a hermanos', r.visitasRealizadas], ['Hermanos enfermos y peticiones de oración', textoOracion(r)], ['Observaciones', r.observaciones],
+        ['Necesidades de la filial', r.necesidades.length ? r.necesidades : '']];
     const llenos = textos.filter(([, v]) => v && String(v).trim());
-    const vacios = textos.filter(([, v]) => !(v && String(v).trim())).map(([t]) => t.toLowerCase());
+    const vacios = textos.filter(([t, v]) => !(v && String(v).trim()) && !/^(Testimonio|Necesidades)/.test(t)).map(([t]) => t.toLowerCase());
     const mitad = Math.ceil(r.equipo.length / 2);
     const colEquipo = lista => `<table class="equipo"><tbody>${lista.map(m => `<tr><td>${esc(m.nombre)}${m.rol === 'lider' ? ' <small>(encargado)</small>' : ''}</td><td><span class="est ${ESTADOS[m.estado]?.clase || ''}">${esc(ESTADOS[m.estado]?.corto || m.estado)}</span></td></tr>`).join('')}</tbody></table>`;
-    return `${membrete(config.ajustes, 'Departamento de Misiones', filial.logo)}
-<div class="titulo">
+    const cifraDesglose = r.conDesglose
+        ? `<div class="cifra"><b>${r.hombres}</b><span>Hombres</span></div><div class="cifra"><b>${r.mujeres}</b><span>Mujeres</span></div><div class="cifra"><b>${r.jovenes}</b><span>Jóvenes</span></div>`
+        : `<div class="cifra ancha"><b>${r.adultos}</b><span>Adultos</span></div>`;
+    return `<div class="banda" style="--fc:${esc(color)}"></div>${membrete(config.ajustes, 'Departamento de Misiones', filial.logo)}
+<div class="titulo tres">
   <div><h1>Informe de visita misionera</h1><p class="meta">Filial ${esc(r.mision)} · ${esc(fmtFecha(r.fecha, true))}</p></div>
+  ${chispa(r, historial, color)}
   <div class="folio">${r.id ? `Folio <b>${esc(String(r.id).slice(0, 6).toUpperCase())}</b>` : ''}${r.revision ? `<span class="sello-rev">Revisado</span>` : ''}</div>
 </div>
 <dl class="ficha evitar">
   ${dato('Grupo misionero', r.grupo)}${dato('Encargado', r.lider)}${dato('Filial visitada', r.mision)}${dato('Pastor encargado', pastor || '—')}
   ${dato('Actividad', r.tipo)}${dato('Predicador', r.predicador)}${dato('Tema', r.tema)}${dato('Cita bíblica', r.cita)}
+  ${horario(r) || r.lugar ? `${dato('Horario', horario(r) || '—')}<div style="grid-column:span 3"><dt>Lugar</dt><dd>${esc(r.lugar || '—')}${r.ubicacion ? ` <small style="font-weight:400;color:#51635a">(${Number(r.ubicacion.lat).toFixed(4)}, ${Number(r.ubicacion.lng).toFixed(4)})</small>` : ''}</dd></div>` : ''}
 </dl>
-<div class="cifras seis evitar">
-  <div class="cifra"><b>${r.adultos}</b><span>Adultos</span></div>
-  <div class="cifra"><b>${r.ninos}</b><span>Niños</span></div>
+<div class="cifras ocho evitar">
   <div class="cifra total"><b>${r.total}</b><span>Asistentes</span></div>
-  <div class="cifra"><b>${r.personas.length}</b><span>Personas nuevas y decisiones</span></div>
-  <div class="cifra"><b>${esc(fmtDinero(r.ofrenda))}</b><span>Ofrenda</span></div>
+  ${cifraDesglose}
+  <div class="cifra"><b>${r.ninos}</b><span>Niños</span></div>
+  <div class="cifra"><b>${r.miembros === null ? '—' : `${r.miembros}/${r.visitantes}`}</b><span>Miembros / visitas</span></div>
+  <div class="cifra"><b>${r.personas.length}</b><span>Personas nuevas</span></div>
   <div class="cifra"><b>${c.asistio}/${r.equipo.length}</b><span>Equipo presente</span></div>
 </div>
+${extrasReporte(r)}
 ${r.personas.length ? `<div class="evitar"><h2>Personas nuevas y decisiones de fe</h2>
 <p class="meta">${Object.entries(TIPOS_PERSONA).filter(([k]) => cp[k]).map(([k, t]) => `${t}: <b>${cp[k]}</b>`).join(' · ')}${decisiones ? ` · Total de decisiones: <b>${decisiones}</b>` : ''}</p>
 ${tablaPersonas(r.personas)}</div>` : ''}
 <div class="evitar"><h2>Equipo misionero <small>· asistieron ${c.asistio}, faltaron ${c.falta}, con permiso ${c.permiso}</small></h2>
 <div class="dos">${colEquipo(r.equipo.slice(0, mitad))}${colEquipo(r.equipo.slice(mitad))}</div></div>
-${llenos.length ? `<div class="textos">${llenos.map(([t, v]) => `<div class="evitar"><h2>${t}</h2><p class="texto">${esc(v)}</p></div>`).join('')}</div>` : ''}
+${llenos.length ? `<div class="textos">${llenos.map(([t, v]) => `<div class="evitar"><h2>${t}</h2>${Array.isArray(v) ? `<ul class="necesidades">${v.map(n => `<li class="${n.prioridad === 'alta' ? 'alta' : ''}">${esc(n.descripcion)} <small>(${esc(PRIORIDADES[n.prioridad] || '')})</small></li>`).join('')}</ul>` : `<p class="texto${t.startsWith('Testimonio') ? ' testimonio' : ''}">${esc(v)}</p>`}</div>`).join('')}</div>` : ''}
 ${vacios.length ? `<p class="meta vacio-lista">Sin información registrada en: ${esc(vacios.join(', '))}.</p>` : ''}
 ${r.revision?.comentario ? `<div class="evitar"><h2>Comentario del administrador</h2><p class="texto comentario">${esc(r.revision.comentario)}<br><small>— ${esc(r.revision.por)}, ${esc(fmtFecha(r.revision.fecha))}</small></p></div>` : ''}
 <div class="evitar bloque-firmas">
@@ -196,41 +265,60 @@ ${r.revision?.comentario ? `<div class="evitar"><h2>Comentario del administrador
 <div class="firma"><div class="espacio">${imgFirma(filial.firma)}</div><div class="linea">${esc(pastor) || '&nbsp;'}<small>Pastor encargado</small></div><p class="fecha-firma">Fecha: ____________________</p></div>
 <div class="firma"><div class="espacio">${imgFirma(firmas.pastorGeneral?.img)}</div><div class="linea">${esc(firmas.pastorGeneral?.nombre) || '&nbsp;'}<small>Recibido por: Pastor General</small></div><p class="fecha-firma">Fecha: ____________________</p></div>
 </div></div>
-${fotos.length ? `<div class="evitar anexo"><h2>Anexo: fotos de la actividad</h2><div class="fotos">${fotos.map(f => `<img src="${f}" alt="">`).join('')}</div></div>` : ''}`;
+${fotos.length ? `<div class="evitar anexo"><h2>Anexo: fotos de la actividad</h2><div class="mosaico${fotos.length === 1 ? ' uno' : ''}">${fotos.map(f => `<img src="${f}" alt="">`).join('')}</div></div>` : ''}`;
 }
 
-export function pdfReporte(r, config, fotos = []) {
-    abrirVentana(`Informe ${r.mision} ${r.fecha}`, documento(`Informe ${r.mision} ${r.fecha}`, cuerpoReporte(r, config, fotos), config.ajustes));
+export function pdfReporte(r, config, fotos = [], historial = []) {
+    abrirVentana(`Informe ${r.mision} ${r.fecha}`, documento(`Informe ${r.mision} ${r.fecha}`, cuerpoReporte(r, config, fotos, historial), config.ajustes));
 }
 
-// Contenido de la ventana de detalle (grupo y administrador). Las fotos se cargan aparte en [data-fotos].
+// Contenido de la ventana de detalle (grupo y administrador), contado como una historia:
+// fotos arriba, cifras grandes y después el resto. Las fotos se cargan aparte en [data-fotos].
 export function detalleHTML(r, config) {
     const c = conteo(r.equipo);
     const cp = contarPersonas(r.personas);
-    const bloque = (t, v) => `<h4>${t}</h4><div class="txt">${v ? esc(v) : '<span class="muted">Sin información</span>'}</div>`;
     const filial = config.filiales.find(f => f.id === r.filialId) || {};
-    return `<div class="detalle">
+    const bloque = (t, v) => v ? `<h4>${t}</h4><div class="txt">${esc(v)}</div>` : '';
+    const fila = (t, v) => v ? `<dt>${t}</dt><dd>${v}</dd>` : '';
+    const perfil = p => [EDADES[p.edad], p.sexo === 'H' ? 'hombre' : p.sexo === 'M' ? 'mujer' : '', p.sector, p.invitadoPor && 'invitado por ' + p.invitadoPor].filter(Boolean).join(' · ');
+    const desglose = r.conDesglose ? `${r.hombres} hombres · ${r.mujeres} mujeres · ${r.jovenes} jóvenes · ${r.ninos} niños` : `${r.adultos} adultos · ${r.ninos} niños`;
+    const m = r.material, e = r.eventos;
+    const mat = [m.tratados && `${m.tratados} tratados`, m.biblias && `${m.biblias} Biblias`, m.folletos && `${m.folletos} folletos`].filter(Boolean).join(', ');
+    const ev = [e.bautismos && `${e.bautismos} bautizados`, e.presentaciones && `${e.presentaciones} niños presentados`, e.santaCena && 'Santa Cena', e.otro].filter(Boolean).join(', ');
+    return `<div class="detalle historia" style="--fc:${esc(filial.color || '#2f6b4f')}">
+    ${r.numFotos ? `<div class="galeria portada" data-fotos><span class="muted">Cargando fotos…</span></div>` : ''}
+    <p class="historia-filial"><span class="punto-color"></span>${esc(r.mision)} · ${esc(r.tipo)}${r.lugar ? ' · ' + esc(r.lugar) : ''}${horario(r) ? ' · ' + esc(horario(r)) : ''}</p>
     ${r.pendiente ? '<p><span class="chip pend">Pendiente de envío: se enviará al tener conexión</span></p>' : ''}
     ${r.revision ? `<div class="aviso-rev"><b>✓ Revisado por ${esc(r.revision.por)}</b> · ${esc(fmtFecha(r.revision.fecha))}${r.revision.comentario ? `<p>${esc(r.revision.comentario)}</p>` : ''}</div>` : ''}
+    <div class="historia-cifras">
+      <div class="principal"><b>${r.total}</b><span>asistentes</span><small>${esc(desglose)}</small></div>
+      <div><b>${r.personas.length}</b><span>personas nuevas</span></div>
+      <div><b>${r.miembros === null ? '—' : r.visitantes}</b><span>de visita</span></div>
+      <div><b>${esc(fmtDinero(r.ofrenda))}</b><span>ofrenda</span></div>
+    </div>
+    ${r.testimonio ? `<blockquote class="historia-testimonio">${esc(r.testimonio)}</blockquote>` : ''}
     <dl>
-      <dt>Grupo</dt><dd>${esc(config.grupos[r.grupoId]?.nombre || r.grupo)} · ${esc(r.lider)}</dd>
-      <dt>Actividad</dt><dd>${esc(r.tipo)}</dd>
-      ${r.predicador ? `<dt>Predicador</dt><dd>${esc(r.predicador)}</dd>` : ''}
-      ${r.tema || r.cita ? `<dt>Tema</dt><dd>${esc([r.tema, r.cita].filter(Boolean).join(' — '))}</dd>` : ''}
-      <dt>Asistentes</dt><dd>${r.total} (${r.adultos} adultos, ${r.ninos} niños)</dd>
-      <dt>Ofrenda</dt><dd>${esc(fmtDinero(r.ofrenda))}</dd>
-      <dt>Pastor filial</dt><dd>${esc(r.pastorFilial || filial.pastor || '—')}</dd>
-      ${r.proximaFecha ? `<dt>Próxima visita</dt><dd>${esc(fmtFecha(r.proximaFecha, true))}</dd>` : ''}
-      <dt>Registrado por</dt><dd>${esc(r.creadoPorNombre || r.lider)}${r.editadoEn ? ' · corregido' : ''}</dd>
+      ${fila('Grupo', `${esc(config.grupos[r.grupoId]?.nombre || r.grupo)} · ${esc(r.lider)}`)}
+      ${fila('Predicador', esc(r.predicador))}
+      ${fila('Tema', esc([r.tema, r.cita].filter(Boolean).join(' — ')))}
+      ${fila('Pastor de la filial', esc(r.pastorFilial || filial.pastor || ''))}
+      ${fila('Miembros y visitas', r.miembros === null ? '' : `${r.miembros} miembros · ${r.visitantes} de visita`)}
+      ${fila('Gastos', r.gastoTotal ? `${esc(fmtDinero(r.gastoTotal))} (balance ${esc(fmtDinero(r.ofrenda - r.gastoTotal))})` : '')}
+      ${fila('Material', esc(mat))}
+      ${fila('Eventos', esc(ev))}
+      ${fila('Cómo estuvo', r.calificacion || r.dificultades.length ? `${estrellas(r.calificacion)} ${esc(r.dificultades.join(', '))}` : '')}
+      ${fila('Ubicación', r.ubicacion ? `<a href="https://www.google.com/maps?q=${r.ubicacion.lat},${r.ubicacion.lng}" target="_blank" rel="noopener">Ver en el mapa</a>` : '')}
+      ${fila('Próxima visita', r.proximaFecha ? esc(fmtFecha(r.proximaFecha, true)) : '')}
+      ${fila('Registrado por', esc(r.creadoPorNombre || r.lider) + (r.editadoEn ? ' · corregido' : ''))}
     </dl>
     <h4>Personas nuevas y decisiones</h4>
     ${r.personas.length ? `<div class="resumen-eq">${Object.entries(TIPOS_PERSONA).filter(([k]) => cp[k]).map(([k, t]) => `<span class="chip${k === 'acepto' ? ' si' : ''}">${cp[k]} · ${t}</span>`).join('')}</div>
-      <ul class="lista-simple">${r.personas.map(p => `<li><b>${esc(p.nombre)}</b> · ${esc(TIPOS_PERSONA[p.tipo] || '')}${p.telefono ? ` · <a href="tel:${esc(p.telefono)}">${esc(p.telefono)}</a>` : ''}</li>`).join('')}</ul>` : '<div class="txt"><span class="muted">Ninguna registrada</span></div>'}
+      <ul class="lista-simple">${r.personas.map(p => `<li><b>${esc(p.nombre)}</b> · ${esc(TIPOS_PERSONA[p.tipo] || '')}${p.telefono ? ` · <a href="tel:${esc(p.telefono)}">${esc(p.telefono)}</a>` : ''}${perfil(p) ? `<br><small class="muted">${esc(perfil(p))}</small>` : ''}</li>`).join('')}</ul>` : '<div class="txt"><span class="muted">Ninguna registrada</span></div>'}
+    ${r.necesidades.length ? `<h4>Necesidades de la filial</h4><ul class="lista-simple">${r.necesidades.map(n => `<li><span class="chip${n.prioridad === 'alta' ? ' no' : n.prioridad === 'media' ? ' pend' : ''}">${esc(PRIORIDADES[n.prioridad] || '')}</span> ${esc(n.descripcion)}</li>`).join('')}</ul>` : ''}
     <h4>Equipo (${c.asistio} de ${r.equipo.length} asistieron)</h4>
     <div class="resumen-eq">${r.equipo.map(m => `<span class="chip ${ESTADOS[m.estado]?.clase || ''}" title="${esc(ESTADOS[m.estado]?.texto || '')}">${esc(m.nombre)}</span>`).join('')}</div>
     ${bloque('Actividad realizada', r.actividadRealizada)}${bloque('Actividad programada', r.actividadProgramada)}
     ${bloque('Visitas a hermanos', r.visitasRealizadas)}${bloque('Hermanos enfermos y oración', textoOracion(r))}${bloque('Observaciones', r.observaciones)}
-    ${r.numFotos ? `<h4>Fotos</h4><div class="galeria" data-fotos><span class="muted">Cargando fotos…</span></div>` : ''}
     </div>`;
 }
 
@@ -293,7 +381,7 @@ ${g.equipo.filter(x => x.n).map(x => `<tr><td>${esc(x.nombre)}</td><td class="nu
 <div class="evitar"><h2>Por grupo misionero</h2><table><thead><tr><th>Grupo</th><th>Encargado</th><th class="num">Reportes</th><th class="num">Asistentes</th><th class="num">Promedio</th></tr></thead><tbody>${filasGrupo}</tbody></table></div>
 ${equipos}
 <div class="salto"><h2>Detalle de reportes</h2><table><thead><tr><th>Fecha</th><th>Grupo</th><th>Filial</th><th>Actividad</th><th class="num">Adultos</th><th class="num">Niños</th><th class="num">Total</th><th class="num">Equipo</th></tr></thead><tbody>${detalle || '<tr><td colspan="8" class="vacio">Sin reportes</td></tr>'}</tbody></table></div>
-${completo ? reportes.map(r => `<div class="salto">${cuerpoReporte(r, config)}</div>`).join('') : ''}`;
+${completo ? reportes.map(r => `<div class="salto">${cuerpoReporte(r, config, [], reportes)}</div>`).join('') : ''}`;
     abrirVentana('Informe consolidado', documento('Informe consolidado de misiones', cuerpo, config.ajustes));
 }
 
@@ -327,7 +415,7 @@ export function textoWhatsApp(r) {
     ];
     if (r.predicador) lineas.push(`🎤 Predicó: ${r.predicador}`);
     if (r.tema || r.cita) lineas.push(`📖 ${[r.tema, r.cita].filter(Boolean).join(' — ')}`);
-    lineas.push('', `*Asistencia en la filial:* ${r.total} (${r.adultos} adultos, ${r.ninos} niños)`, `*Equipo:* ${c.asistio} de ${r.equipo.length} presentes`);
+    lineas.push('', `*Asistencia en la filial:* ${r.total} (${r.conDesglose ? `${r.hombres} hombres, ${r.mujeres} mujeres, ${r.jovenes} jóvenes, ${r.ninos} niños` : `${r.adultos} adultos, ${r.ninos} niños`})${r.miembros !== null ? ` · ${r.visitantes} de visita` : ''}`, `*Equipo:* ${c.asistio} de ${r.equipo.length} presentes`, ...(r.testimonio ? ['', `*Testimonio:* ${r.testimonio}`] : []), ...(r.necesidades.length ? ['', `*Necesidades:* ${r.necesidades.map(n => n.descripcion).join('; ')}`] : []));
     if (c.falta) lineas.push(`Faltaron: ${lista('falta')}`);
     if (c.permiso) lineas.push(`Con permiso: ${lista('permiso')}`);
     if (r.personas.length) {
@@ -353,8 +441,60 @@ export function cifrasDe(lista) {
     return {
         n: lista.length, total: lista.reduce((s, r) => s + r.total, 0), adultos: lista.reduce((s, r) => s + r.adultos, 0), ninos: lista.reduce((s, r) => s + r.ninos, 0),
         nuevos: cp.nuevo, decisiones: cp.acepto + cp.reconcilio + cp.bautismo, acepto: cp.acepto, reconcilio: cp.reconcilio, bautismo: cp.bautismo,
-        ofrenda: lista.reduce((s, r) => s + r.ofrenda, 0)
+        ofrenda: lista.reduce((s, r) => s + r.ofrenda, 0),
+        ...extrasDe(lista)
     };
+}
+// Sumas de los datos que se agregaron después: desglose por edad, miembros, gastos, material y eventos.
+function extrasDe(lista) {
+    const suma = f => lista.reduce((s, r) => s + (Number(f(r)) || 0), 0);
+    const conD = lista.filter(r => r.conDesglose), conM = lista.filter(r => r.miembros !== null && r.miembros !== undefined);
+    const cal = lista.filter(r => r.calificacion);
+    return {
+        hombres: conD.reduce((s, r) => s + r.hombres, 0), mujeres: conD.reduce((s, r) => s + r.mujeres, 0), jovenes: conD.reduce((s, r) => s + r.jovenes, 0),
+        ninosD: conD.reduce((s, r) => s + r.ninos, 0), nDesglose: conD.length,
+        miembros: conM.reduce((s, r) => s + r.miembros, 0), visitantes: conM.reduce((s, r) => s + r.visitantes, 0), nMiembros: conM.length,
+        gastos: Math.round(suma(r => r.gastoTotal) * 100) / 100, transporte: suma(r => r.gastos?.transporte), alimentacion: suma(r => r.gastos?.alimentacion), materiales: suma(r => r.gastos?.materiales),
+        tratados: suma(r => r.material?.tratados), biblias: suma(r => r.material?.biblias), folletos: suma(r => r.material?.folletos),
+        bautizados: suma(r => r.eventos?.bautismos), presentados: suma(r => r.eventos?.presentaciones), santaCena: lista.filter(r => r.eventos?.santaCena).length,
+        calificacion: cal.length ? Math.round(10 * cal.reduce((s, r) => s + r.calificacion, 0) / cal.length) / 10 : 0
+    };
+}
+const pct = (a, t) => t ? Math.round(100 * a / t) : 0;
+// Barra apilada para el PDF (hombres, mujeres, jóvenes, niños)
+function barraApilada(partes) {
+    const t = partes.reduce((s, p) => s + p.v, 0);
+    if (!t) return '';
+    return `<div style="display:flex;height:14px;border-radius:4px;overflow:hidden;margin:4px 0">${partes.filter(p => p.v).map(p => `<span style="width:${100 * p.v / t}%;background:${p.c};-webkit-print-color-adjust:exact;print-color-adjust:exact"></span>`).join('')}</div>
+<p class="meta" style="margin:0 0 6px">${partes.map(p => `<span style="display:inline-block;width:9px;height:9px;border-radius:2px;background:${p.c};margin-right:4px"></span>${p.t}: <b>${p.v}</b> (${pct(p.v, t)}%)`).join(' &nbsp; ')}</p>`;
+}
+// Secciones comunes a los informes de periodo con los datos nuevos del reporte.
+export function seccionesExtra(lista, config, { necesidades = true } = {}) {
+    const X = cifrasDe(lista);
+    const partes = [];
+    if (X.nDesglose) partes.push(`<div class="evitar"><h2>¿A quiénes alcanzamos? <small>· ${X.nDesglose} de ${lista.length} reportes con el desglose</small></h2>
+${barraApilada([{ t: 'Hombres', v: X.hombres, c: '#2E7D8C' }, { t: 'Mujeres', v: X.mujeres, c: '#B8476A' }, { t: 'Jóvenes', v: X.jovenes, c: '#7A5BA6' }, { t: 'Niños', v: X.ninosD, c: '#E2B33C' }])}
+${X.nMiembros ? `<p class="meta">Miembros <b>${X.miembros}</b> (${pct(X.miembros, X.miembros + X.visitantes)}%) · De visita <b>${X.visitantes}</b> (${pct(X.visitantes, X.miembros + X.visitantes)}%)</p>` : ''}</div>`);
+    if (X.gastos || X.ofrenda) partes.push(`<div class="evitar"><h2>Finanzas</h2><table><thead><tr><th class="num">Ofrendas</th><th class="num">Transporte</th><th class="num">Alimentación</th><th class="num">Materiales</th><th class="num">Gastos</th><th class="num">Balance</th></tr></thead><tbody><tr>
+<td class="num">${esc(fmtDinero(X.ofrenda))}</td><td class="num">${esc(fmtDinero(X.transporte))}</td><td class="num">${esc(fmtDinero(X.alimentacion))}</td><td class="num">${esc(fmtDinero(X.materiales))}</td><td class="num">${esc(fmtDinero(X.gastos))}</td><td class="num"><b class="${X.ofrenda - X.gastos < 0 ? 'baja' : 'sube'}">${esc(fmtDinero(X.ofrenda - X.gastos))}</b></td></tr></tbody></table></div>`);
+    const ev = [X.bautizados && `<b>${X.bautizados}</b> bautizados`, X.presentados && `<b>${X.presentados}</b> niños presentados`, X.santaCena && `<b>${X.santaCena}</b> Santa Cena`].filter(Boolean);
+    const mat = [X.tratados && `<b>${X.tratados}</b> tratados`, X.biblias && `<b>${X.biblias}</b> Biblias`, X.folletos && `<b>${X.folletos}</b> folletos`].filter(Boolean);
+    if (ev.length || mat.length || X.calificacion) partes.push(`<div class="evitar"><h2>Eventos, material y evaluación</h2><p class="meta">${[ev.length ? 'Eventos: ' + ev.join(', ') : '', mat.length ? 'Material repartido: ' + mat.join(', ') : '', X.calificacion ? `Calificación promedio de las actividades: <b>${X.calificacion}</b> de 5` : ''].filter(Boolean).join('<br>')}</p></div>`);
+    const testimonios = lista.filter(r => r.testimonio).slice(0, 8);
+    if (testimonios.length) partes.push(`<div class="evitar"><h2>Testimonios</h2>${testimonios.map(r => `<p class="texto testimonio" style="margin-bottom:4px">${esc(r.testimonio)}<br><small style="font-style:normal">— ${esc(r.mision)}, ${esc(fmtFecha(r.fecha))}</small></p>`).join('')}</div>`);
+    if (necesidades) {
+        const nec = necesidadesDe(lista).filter(n => n.estado !== 'resuelta');
+        if (nec.length) partes.push(`<div class="evitar"><h2>Necesidades pendientes de las filiales (${nec.length})</h2><table><thead><tr><th>Filial</th><th>Necesidad</th><th>Prioridad</th><th>Estado</th><th>Desde</th></tr></thead><tbody>${nec.map(n => `<tr><td>${esc(n.r.mision)}</td><td>${esc(n.descripcion)}</td><td>${esc(PRIORIDADES[n.prioridad] || '')}</td><td>${esc(ESTADOS_NECESIDAD[n.estado])}</td><td>${esc(fmtFecha(n.r.fecha))}</td></tr>`).join('')}</tbody></table></div>`);
+    }
+    return partes.join('');
+}
+// Todas las necesidades anotadas en los reportes, con su estado (lo marca el administrador).
+export function necesidadesDe(lista) {
+    const orden = { alta: 0, media: 1, baja: 2 };
+    return lista.flatMap(r => r.necesidades.map((n, i) => {
+        const clave = claveNecesidad(n, i), st = r.necesidadesEstado?.[clave] || {};
+        return { ...n, clave, r, estado: st.estado || 'pendiente', nota: st.nota || '', estFecha: st.fecha || '', estPor: st.por || '' };
+    })).sort((a, b) => (a.estado === 'resuelta') - (b.estado === 'resuelta') || (orden[a.prioridad] ?? 1) - (orden[b.prioridad] ?? 1) || b.r.fecha.localeCompare(a.r.fecha));
 }
 
 const delta = (a, b, dinero) => {
@@ -396,6 +536,7 @@ ${cifra(A.decisiones, 'Decisiones de fe', delta(A.decisiones, B.decisiones))}
 ${sinReporte.length ? `<p class="texto" style="border-color:#b93a2b">Sin reportes este mes: ${esc(sinReporte.map(g => g.nombre + ' (' + g.lider + ')').join(', '))}</p>` : ''}
 <div class="evitar"><h2>Por filial</h2><table><thead><tr><th>Filial</th><th class="num">Visitas</th><th class="num">Asistentes</th><th>vs mes anterior</th><th class="num">Nuevos</th><th class="num">Decisiones</th><th class="num">Ofrenda</th></tr></thead><tbody>${porFilial}</tbody></table></div>
 <div class="evitar"><h2>Por grupo misionero</h2><table><thead><tr><th>Grupo</th><th class="num">Reportes</th><th class="num">Asistentes</th><th>vs mes anterior</th><th class="num">Nuevos</th><th class="num">Decisiones</th><th class="num">Ofrenda</th><th class="num">Equipo</th></tr></thead><tbody>${porGrupo}</tbody></table></div>
+${seccionesExtra(delMes, config)}
 <div class="evitar"><h2>Personas nuevas y decisiones de fe (${personas.length})</h2>${tablaPersonas(personas, true)}</div>
 <div class="evitar"><h2>Peticiones de oración pendientes (${pendientes.length})</h2>${pendientes.length ? `<table><thead><tr><th>Nombre</th><th>Necesidad</th><th>Filial</th><th>Desde</th></tr></thead><tbody>${pendientes.map(o => `<tr><td>${esc(o.nombre)}</td><td>${esc(o.necesidad)}</td><td>${esc(o.mision)}</td><td>${esc(fmtFecha(o.creada))}</td></tr>`).join('')}</tbody></table>` : '<p class="texto vacio">No hay peticiones pendientes.</p>'}</div>
 <div class="evitar"><h2>Visitas programadas para ${esc(nombreMes(finMesSig.slice(0, 7), true))}</h2>${proximas.length ? `<table><thead><tr><th>Fecha</th><th>Grupo</th><th>Filial</th><th>Actividad</th></tr></thead><tbody>${proximas.map(r => `<tr><td>${esc(fmtFecha(r.proximaFecha))}</td><td>${esc(r.grupo)}</td><td>${esc(r.mision)}</td><td>${esc(r.actividadProgramada || '—')}</td></tr>`).join('')}</tbody></table>` : '<p class="texto vacio">No hay visitas programadas.</p>'}</div>
@@ -404,43 +545,156 @@ ${delMes.map(r => `<tr><td>${esc(fmtFecha(r.fecha))}</td><td>${esc(r.grupo)}</td
     abrirVentana('Informe mensual', documento(`Informe mensual ${ym}`, cuerpo, config.ajustes));
 }
 
-// ---------------------------------------------------------------- Informe anual
-export function pdfAnual(todos, config, anio, seguimiento = []) {
-    const delAnio = todos.filter(r => r.fecha.startsWith(anio));
-    const previo = todos.filter(r => r.fecha.startsWith(String(anio - 1)));
-    const A = cifrasDe(delAnio), B = cifrasDe(previo);
+// ---------------------------------------------------------------- Informes de periodo: anual y trimestral
+function informePeriodo(todos, config, { meses, mesesPrevios, titulo, etiqueta, etiquetaPrevia, seguimiento = [] }) {
+    const enMeses = ms => todos.filter(r => ms.includes(r.fecha.slice(0, 7)));
+    const delPeriodo = enMeses(meses), previo = enMeses(mesesPrevios);
+    const A = cifrasDe(delPeriodo), B = cifrasDe(previo);
     const hayPrevio = previo.length > 0;
-    const meses = Array.from({ length: 12 }, (_, i) => `${anio}-${String(i + 1).padStart(2, '0')}`);
-    const filaMes = meses.map(m => { const c = cifrasDe(delAnio.filter(r => r.fecha.startsWith(m))); return { m, c }; });
+    const filaMes = meses.map(m => ({ m, c: cifrasDe(delPeriodo.filter(r => r.fecha.startsWith(m))) }));
     const maxMes = Math.max(1, ...filaMes.map(x => x.c.total));
     const fila = (nombre, a, extra = '') => `<tr><td>${esc(nombre)}</td><td class="num">${a.n}</td><td class="num">${a.total}</td><td class="num">${a.nuevos}</td><td class="num">${a.decisiones}</td><td class="num">${esc(fmtDinero(a.ofrenda))}</td>${extra}</tr>`;
-    const porFilial = config.filiales.map(f => fila(f.mision, cifrasDe(delAnio.filter(r => r.filialId === f.id)))).join('');
+    const porFilial = config.filiales.map(f => fila(f.mision, cifrasDe(delPeriodo.filter(r => r.filialId === f.id)))).join('');
     const porGrupo = gruposOrdenados(config).map(g => {
-        const rs = delAnio.filter(r => r.grupoId === g.id);
+        const rs = delPeriodo.filter(r => r.grupoId === g.id);
         const eq = rs.reduce((a, r) => { const c = conteo(r.equipo); a.si += c.asistio; a.n += r.equipo.length; return a; }, { si: 0, n: 0 });
         return fila(`${g.nombre} · ${g.lider}`, cifrasDe(rs), `<td class="num">${eq.n ? Math.round(100 * eq.si / eq.n) + '%' : '—'}</td>`);
     }).join('');
-    const segAnio = seguimiento.filter(x => x.r.fecha.startsWith(anio));
-    const cuentaSeg = Object.keys(ESTADOS_SEGUIMIENTO).map(k => [ESTADOS_SEGUIMIENTO[k], segAnio.filter(x => x.estado === k).length]);
-    const cifra = (v, t, d, cls = '') => `<div class="cifra ${cls}"><b>${v}</b><span>${t}</span>${hayPrevio ? `<span style="display:block;margin-top:2px">${d} <span class="muted">vs ${anio - 1}</span></span>` : ''}</div>`;
+    const seg = seguimiento.filter(x => meses.includes(x.r.fecha.slice(0, 7)));
+    const cuentaSeg = Object.keys(ESTADOS_SEGUIMIENTO).map(k => [ESTADOS_SEGUIMIENTO[k], seg.filter(x => x.estado === k).length]);
+    const cifra = (v, t, d, cls = '') => `<div class="cifra ${cls}"><b>${v}</b><span>${t}</span>${hayPrevio ? `<span style="display:block;margin-top:2px">${d} <span class="muted">vs ${esc(etiquetaPrevia)}</span></span>` : ''}</div>`;
     const cuerpo = `${membrete(config.ajustes, 'Departamento de Misiones')}
-<h1>Informe anual de misiones ${esc(anio)}</h1>
-<p class="meta">${delAnio.length} reportes de ${gruposOrdenados(config).length} grupos en ${config.filiales.length} filiales</p>
+<h1>${esc(titulo)}</h1>
+<p class="meta">${esc(etiqueta)} · ${delPeriodo.length} reportes de ${gruposOrdenados(config).length} grupos en ${config.filiales.length} filiales</p>
 <div class="cifras evitar">
 ${cifra(A.n, 'Visitas realizadas', delta(A.n, B.n))}
 ${cifra(A.total, 'Personas alcanzadas', delta(A.total, B.total), 'total')}
 ${cifra(A.nuevos, 'Personas nuevas', delta(A.nuevos, B.nuevos))}
 ${cifra(A.decisiones, 'Decisiones de fe', delta(A.decisiones, B.decisiones))}
 </div>
-<p class="meta">Adultos ${A.adultos} · Niños ${A.ninos} · Aceptaron a Cristo ${A.acepto} · Reconciliaciones ${A.reconcilio} · Quieren bautizarse ${A.bautismo} · Ofrendas ${esc(fmtDinero(A.ofrenda))}</p>
-<div class="evitar"><h2>Mes a mes</h2><table><thead><tr><th>Mes</th><th class="num">Visitas</th><th class="num">Asistentes</th><th style="width:38%"></th><th class="num">Nuevos</th><th class="num">Decisiones</th><th class="num">Ofrenda</th></tr></thead><tbody>
-${filaMes.map(({ m, c }) => `<tr><td>${esc(nombreMes(m, true).split(' ')[0].replace(/^./, x => x.toUpperCase()))}</td><td class="num">${c.n}</td><td class="num">${c.total}</td><td><span style="display:block;height:8px;border-radius:4px;background:#2f6b4f;width:${Math.round(100 * c.total / maxMes)}%;-webkit-print-color-adjust:exact;print-color-adjust:exact"></span></td><td class="num">${c.nuevos}</td><td class="num">${c.decisiones}</td><td class="num">${esc(fmtDinero(c.ofrenda))}</td></tr>`).join('')}
+<p class="meta">Adultos ${A.adultos} · Niños ${A.ninos} · Aceptaron a Cristo ${A.acepto} · Reconciliaciones ${A.reconcilio} · Quieren bautizarse ${A.bautismo} · Bautizados ${A.bautizados} · Ofrendas ${esc(fmtDinero(A.ofrenda))}</p>
+<div class="evitar"><h2>Mes a mes</h2><table><thead><tr><th>Mes</th><th class="num">Visitas</th><th class="num">Asistentes</th><th style="width:34%"></th><th class="num">Nuevos</th><th class="num">Decisiones</th><th class="num">Ofrenda</th><th class="num">Gastos</th></tr></thead><tbody>
+${filaMes.map(({ m, c }) => `<tr><td>${esc(nombreMes(m, true).split(' ')[0].replace(/^./, x => x.toUpperCase()))}</td><td class="num">${c.n}</td><td class="num">${c.total}</td><td><span style="display:block;height:8px;border-radius:4px;background:#2f6b4f;width:${Math.round(100 * c.total / maxMes)}%;-webkit-print-color-adjust:exact;print-color-adjust:exact"></span></td><td class="num">${c.nuevos}</td><td class="num">${c.decisiones}</td><td class="num">${esc(fmtDinero(c.ofrenda))}</td><td class="num">${esc(fmtDinero(c.gastos))}</td></tr>`).join('')}
 </tbody></table></div>
 <div class="evitar"><h2>Por filial</h2><table><thead><tr><th>Filial</th><th class="num">Visitas</th><th class="num">Asistentes</th><th class="num">Nuevos</th><th class="num">Decisiones</th><th class="num">Ofrenda</th></tr></thead><tbody>${porFilial}</tbody></table></div>
 <div class="evitar"><h2>Por grupo misionero</h2><table><thead><tr><th>Grupo</th><th class="num">Reportes</th><th class="num">Asistentes</th><th class="num">Nuevos</th><th class="num">Decisiones</th><th class="num">Ofrenda</th><th class="num">Equipo</th></tr></thead><tbody>${porGrupo}</tbody></table></div>
-${segAnio.length ? `<div class="evitar"><h2>Seguimiento de personas nuevas</h2><p class="meta">${cuentaSeg.map(([t, n]) => `${t}: <b>${n}</b>`).join(' · ')}</p>
-<table><thead><tr><th>Nombre</th><th>Tipo</th><th>Filial</th><th>Fecha</th><th>Seguimiento</th></tr></thead><tbody>${segAnio.map(x => `<tr><td>${esc(x.nombre)}</td><td>${esc(TIPOS_PERSONA[x.tipo] || x.tipo || '')}</td><td>${esc(x.r.mision)}</td><td>${esc(fmtFecha(x.r.fecha))}</td><td>${esc(ESTADOS_SEGUIMIENTO[x.estado])}${x.nota ? ` · ${esc(x.nota)}` : ''}</td></tr>`).join('')}</tbody></table></div>` : ''}`;
-    abrirVentana(`Informe anual ${anio}`, documento(`Informe anual ${anio}`, cuerpo, config.ajustes));
+${seccionesExtra(delPeriodo, config)}
+${seg.length ? `<div class="evitar"><h2>Seguimiento de personas nuevas</h2><p class="meta">${cuentaSeg.map(([t, n]) => `${t}: <b>${n}</b>`).join(' · ')}</p>
+<table><thead><tr><th>Nombre</th><th>Tipo</th><th>Filial</th><th>Fecha</th><th>Seguimiento</th></tr></thead><tbody>${seg.map(x => `<tr><td>${esc(x.nombre)}</td><td>${esc(TIPOS_PERSONA[x.tipo] || x.tipo || '')}</td><td>${esc(x.r.mision)}</td><td>${esc(fmtFecha(x.r.fecha))}</td><td>${esc(ESTADOS_SEGUIMIENTO[x.estado])}${x.nota ? ` · ${esc(x.nota)}` : ''}</td></tr>`).join('')}</tbody></table></div>` : ''}`;
+    abrirVentana(titulo, documento(titulo, cuerpo, config.ajustes));
+}
+const mesesDe = (anio, desde, n) => Array.from({ length: n }, (_, i) => `${anio}-${String(desde + i).padStart(2, '0')}`);
+export function pdfAnual(todos, config, anio, seguimiento = []) {
+    anio = Number(anio);
+    informePeriodo(todos, config, { meses: mesesDe(anio, 1, 12), mesesPrevios: mesesDe(anio - 1, 1, 12), titulo: `Informe anual de misiones ${anio}`, etiqueta: `Enero a diciembre de ${anio}`, etiquetaPrevia: String(anio - 1), seguimiento });
+}
+export function pdfTrimestre(todos, config, ym, seguimiento = []) {
+    const [y, m] = ym.split('-').map(Number), q = Math.floor((m - 1) / 3);
+    const py = q ? y : y - 1, pq = q ? q - 1 : 3;
+    const nombres = ['primer', 'segundo', 'tercer', 'cuarto'];
+    informePeriodo(todos, config, { meses: mesesDe(y, q * 3 + 1, 3), mesesPrevios: mesesDe(py, pq * 3 + 1, 3), titulo: `Informe del ${nombres[q]} trimestre ${y}`,
+        etiqueta: `${['Enero a marzo', 'Abril a junio', 'Julio a septiembre', 'Octubre a diciembre'][q]} de ${y}`, etiquetaPrevia: `el trimestre anterior`, seguimiento });
+}
+
+// ---------------------------------------------------------------- Informe de finanzas
+export function pdfFinanzas(todos, config, anio) {
+    const lista = todos.filter(r => r.fecha.startsWith(anio));
+    const meses = mesesDe(anio, 1, 12);
+    const fila = (nombre, rs) => { const c = cifrasDe(rs); return `<tr><td>${esc(nombre)}</td><td class="num">${c.n}</td><td class="num">${esc(fmtDinero(c.ofrenda))}</td><td class="num">${esc(fmtDinero(c.transporte))}</td><td class="num">${esc(fmtDinero(c.alimentacion))}</td><td class="num">${esc(fmtDinero(c.materiales))}</td><td class="num">${esc(fmtDinero(c.gastos))}</td><td class="num"><b class="${c.ofrenda - c.gastos < 0 ? 'baja' : 'sube'}">${esc(fmtDinero(c.ofrenda - c.gastos))}</b></td></tr>`; };
+    const cab = primera => `<thead><tr><th>${primera}</th><th class="num">Visitas</th><th class="num">Ofrendas</th><th class="num">Transporte</th><th class="num">Alimentación</th><th class="num">Materiales</th><th class="num">Gastos</th><th class="num">Balance</th></tr></thead>`;
+    const T = cifrasDe(lista);
+    const cuerpo = `${membrete(config.ajustes, 'Departamento de Misiones · Tesorería')}
+<h1>Informe de finanzas de misiones ${esc(anio)}</h1>
+<p class="meta">Ofrendas recogidas en las filiales y gastos de las visitas, según los reportes de los grupos.</p>
+<div class="cifras evitar">
+<div class="cifra"><b>${esc(fmtDinero(T.ofrenda))}</b><span>Ofrendas</span></div>
+<div class="cifra"><b>${esc(fmtDinero(T.gastos))}</b><span>Gastos</span></div>
+<div class="cifra total"><b>${esc(fmtDinero(T.ofrenda - T.gastos))}</b><span>Balance</span></div>
+<div class="cifra"><b>${esc(fmtDinero(T.n ? T.gastos / T.n : 0))}</b><span>Gasto promedio por visita</span></div>
+</div>
+<div class="evitar"><h2>Mes a mes</h2><table>${cab('Mes')}<tbody>${meses.map(m => fila(nombreMes(m, true).split(' ')[0].replace(/^./, x => x.toUpperCase()), lista.filter(r => r.fecha.startsWith(m)))).join('')}${fila('Total', lista).replace('<tr>', '<tr style="font-weight:700;background:#eef3ef">')}</tbody></table></div>
+<div class="evitar"><h2>Por filial</h2><table>${cab('Filial')}<tbody>${config.filiales.map(f => fila(f.mision, lista.filter(r => r.filialId === f.id))).join('')}</tbody></table></div>
+<div class="evitar"><h2>Por grupo misionero</h2><table>${cab('Grupo')}<tbody>${gruposOrdenados(config).map(g => fila(`${g.nombre} · ${g.lider}`, lista.filter(r => r.grupoId === g.id))).join('')}</tbody></table></div>
+<p class="meta">Los reportes anteriores al registro de gastos solo cuentan su ofrenda.</p>
+<div class="evitar bloque-firmas" style="margin-top:30px"><div class="firmas"><div class="firma"><div class="espacio"></div><div class="linea">&nbsp;<small>Tesorero</small></div></div><div class="firma"><div class="espacio"></div><div class="linea">&nbsp;<small>Coordinador de misiones</small></div></div><div class="firma"><div class="espacio"></div><div class="linea">${esc(config.firmas?.pastorGeneral?.nombre || '') || '&nbsp;'}<small>Pastor General</small></div></div></div></div>`;
+    abrirVentana(`Finanzas ${anio}`, documento(`Informe de finanzas ${anio}`, cuerpo, config.ajustes));
+}
+
+// ---------------------------------------------------------------- Ficha de una filial
+export function pdfFicha(todos, config, filialId, seguimiento = []) {
+    const f = config.filiales.find(x => x.id === filialId); if (!f) return;
+    const lista = todos.filter(r => r.filialId === filialId);
+    const hoy = hoyISO(), hace12 = `${Number(hoy.slice(0, 4)) - 1}-${hoy.slice(5, 7)}-01`;
+    const anio = lista.filter(r => r.fecha >= hace12);
+    const A = cifrasDe(anio);
+    const meses = Array.from({ length: 12 }, (_, i) => { const d = new Date(Number(hoy.slice(0, 4)), Number(hoy.slice(5, 7)) - 12 + i, 1); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; });
+    const porMes = meses.map(m => cifrasDe(lista.filter(r => r.fecha.startsWith(m))).total), max = Math.max(1, ...porMes);
+    const color = f.color || '#2f6b4f';
+    const seg = seguimiento.filter(x => x.r.filialId === filialId);
+    const prox = lista.filter(r => r.proximaFecha >= hoy).sort((a, b) => a.proximaFecha.localeCompare(b.proximaFecha))[0];
+    const cuerpo = `<div class="banda" style="--fc:${esc(color)}"></div>${membrete(config.ajustes, 'Departamento de Misiones', f.logo)}
+<h1>Ficha de la filial ${esc(f.mision)}</h1>
+<p class="meta">Pastor encargado: <b>${esc(f.pastor || 'sin asignar')}</b>${f.descripcion ? ' · ' + esc(f.descripcion) : ''}${prox ? ` · Próxima visita: <b>${esc(fmtFecha(prox.proximaFecha, true))}</b> (${esc(prox.grupo)})` : ''}</p>
+<div class="cifras evitar">
+<div class="cifra"><b>${A.n}</b><span>Visitas en 12 meses${f.metaVisitas ? ` · meta ${f.metaVisitas * 12}` : ''}</span></div>
+<div class="cifra total"><b>${A.n ? Math.round(A.total / A.n) : 0}</b><span>Asistentes por visita${f.metaAsistentes ? ` · meta ${f.metaAsistentes}` : ''}</span></div>
+<div class="cifra"><b>${A.nuevos}</b><span>Personas nuevas</span></div>
+<div class="cifra"><b>${A.decisiones}</b><span>Decisiones de fe</span></div>
+</div>
+<div class="evitar"><h2>Asistentes por mes</h2><svg width="100%" height="90" viewBox="0 0 600 90" preserveAspectRatio="none">${porMes.map((v, i) => { const h = Math.round(64 * v / max); return `<rect x="${i * 50 + 6}" y="${70 - h}" width="38" height="${Math.max(h, 1)}" rx="3" fill="${color}"/><text x="${i * 50 + 25}" y="${66 - h}" font-size="10" text-anchor="middle" fill="#16261f">${v || ''}</text><text x="${i * 50 + 25}" y="86" font-size="9.5" text-anchor="middle" fill="#51635a">${esc(nombreMes(meses[i]).slice(0, 3))}</text>`; }).join('')}</svg></div>
+${seccionesExtra(anio, config, { necesidades: false })}
+${(() => { const nec = necesidadesDe(lista); return nec.length ? `<div class="evitar"><h2>Necesidades (${nec.filter(n => n.estado !== 'resuelta').length} pendientes)</h2><table><thead><tr><th>Necesidad</th><th>Prioridad</th><th>Estado</th><th>Anotada</th><th>Nota</th></tr></thead><tbody>${nec.map(n => `<tr><td>${esc(n.descripcion)}</td><td>${esc(PRIORIDADES[n.prioridad] || '')}</td><td>${esc(ESTADOS_NECESIDAD[n.estado])}</td><td>${esc(fmtFecha(n.r.fecha))}</td><td>${esc(n.nota || '—')}</td></tr>`).join('')}</tbody></table></div>` : ''; })()}
+${seg.length ? `<div class="evitar"><h2>Personas nuevas y su seguimiento (${seg.length})</h2><table><thead><tr><th>Nombre</th><th>Registro</th><th>Fecha</th><th>Seguimiento</th></tr></thead><tbody>${seg.map(x => `<tr><td>${esc(x.nombre)}</td><td>${esc(TIPOS_PERSONA[x.tipo] || '')}</td><td>${esc(fmtFecha(x.r.fecha))}</td><td>${esc(ESTADOS_SEGUIMIENTO[x.estado])}</td></tr>`).join('')}</tbody></table></div>` : ''}
+<div class="evitar"><h2>Últimas visitas</h2><table><thead><tr><th>Fecha</th><th>Grupo</th><th>Actividad</th><th>Tema</th><th class="num">Asistentes</th><th class="num">Nuevos</th></tr></thead><tbody>${lista.slice(0, 12).map(r => `<tr><td>${esc(fmtFecha(r.fecha))}</td><td>${esc(r.grupo)}</td><td>${esc(r.tipo)}</td><td>${esc(r.tema || '—')}</td><td class="num">${r.total}</td><td class="num">${r.personas.length}</td></tr>`).join('') || '<tr><td colspan="6" class="vacio">Sin visitas</td></tr>'}</tbody></table></div>`;
+    abrirVentana(`Ficha ${f.mision}`, documento(`Ficha de la filial ${f.mision}`, cuerpo, config.ajustes));
+}
+
+// ---------------------------------------------------------------- Reconocimiento del mes
+// Elige el grupo con mejor trabajo del mes: visitas, personas alcanzadas y nuevas, y asistencia de su equipo.
+export function mejorGrupo(todos, config, ym) {
+    const delMes = todos.filter(r => r.fecha.startsWith(ym));
+    return gruposOrdenados(config).map(g => {
+        const rs = delMes.filter(r => r.grupoId === g.id), c = cifrasDe(rs);
+        const eq = rs.reduce((a, r) => { const k = conteo(r.equipo); a.si += k.asistio; a.n += r.equipo.length; return a; }, { si: 0, n: 0 });
+        return { g, c, eq: eq.n ? eq.si / eq.n : 0, puntos: c.n * 10 + c.total + c.nuevos * 5 + c.decisiones * 8 + (eq.n ? 20 * eq.si / eq.n : 0) };
+    }).filter(x => x.c.n).sort((a, b) => b.puntos - a.puntos)[0] || null;
+}
+export function pdfReconocimiento(todos, config, ym, grupoId) {
+    const x = grupoId ? (() => { const g = config.grupos[grupoId]; const rs = todos.filter(r => r.fecha.startsWith(ym) && r.grupoId === grupoId); return { g: { ...g, id: grupoId }, c: cifrasDe(rs) }; })() : mejorGrupo(todos, config, ym);
+    if (!x) { alert('No hay reportes en ese mes para dar un reconocimiento.'); return; }
+    const mes = nombreMes(ym, true);
+    const firmas = config.firmas || {};
+    const html = `<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><base href="${esc(ORIGEN)}"><title>Reconocimiento ${esc(x.g.nombre)}</title>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Bricolage+Grotesque:opsz,wght@12..96,500..800&display=swap" rel="stylesheet">
+<style>@page { size: letter landscape; margin: 0; } * { box-sizing: border-box; } body { margin: 0; font-family: "Atkinson Hyperlegible", Arial, sans-serif; color: #16261f; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.barra { position: sticky; top: 0; display: flex; gap: 8px; justify-content: center; padding: 10px; background: #16261f; } .barra button { font: 600 14px system-ui; padding: 10px 18px; border: 0; border-radius: 8px; background: #e2b33c; cursor: pointer; } .barra .sec { background: #fff; }
+.hoja { width: 279.4mm; height: 215.9mm; margin: 0 auto; padding: 14mm; background: #fbfcfa; }
+.marco { height: 100%; border: 2.5mm solid #1f3a2e; outline: 1mm solid #e2b33c; outline-offset: -5mm; padding: 16mm 22mm; display: grid; grid-template-rows: auto 1fr auto; text-align: center; position: relative; }
+.logos { display: flex; justify-content: space-between; align-items: center; } .logos img { width: 22mm; height: 22mm; object-fit: contain; } .logos p { margin: 0; font: 700 13pt "Bricolage Grotesque"; color: #1f3a2e; }
+.centro { display: grid; align-content: center; gap: 4mm; }
+.etq { font: 700 11pt "Atkinson Hyperlegible"; letter-spacing: .3em; color: #2f6b4f; margin: 0; }
+h1 { font: 800 40pt/1 "Bricolage Grotesque"; color: #1f3a2e; margin: 0; }
+h2 { font: 700 26pt/1.1 "Bricolage Grotesque"; color: #b8860b; margin: 2mm 0; }
+.motivo { font-size: 13pt; max-width: 190mm; margin: 0 auto; line-height: 1.5; }
+.datos { display: flex; justify-content: center; gap: 10mm; margin-top: 3mm; } .datos div { font-size: 10pt; color: #51635a; } .datos b { display: block; font: 800 20pt "Bricolage Grotesque"; color: #1f3a2e; }
+.firmas { display: flex; justify-content: space-around; gap: 20mm; } .firmas div { width: 70mm; } .firmas img { height: 16mm; max-width: 100%; object-fit: contain; display: block; margin: 0 auto -2mm; } .firmas .l { border-top: 1px solid #16261f; padding-top: 2mm; font-weight: 700; font-size: 10.5pt; } .firmas small { display: block; font-weight: 400; color: #51635a; }
+.cita { font-style: italic; color: #51635a; font-size: 10.5pt; margin-top: 2mm; }
+@media print { .barra { display: none; } .hoja { margin: 0; } }</style></head><body>
+<div class="barra"><button onclick="print()">Guardar como PDF o imprimir</button><button class="sec" onclick="close()">Cerrar</button></div>
+<div class="hoja"><div class="marco">
+<div class="logos"><img src="logo/Central.png" alt=""><p>${esc(config.ajustes.nombreIglesia)}<br><span style="font-weight:400;font-size:10pt;color:#51635a">Departamento de Misiones</span></p><img src="logo/Central.png" alt=""></div>
+<div class="centro">
+<p class="etq">RECONOCIMIENTO</p>
+<h1>${esc(x.g.nombre)}</h1>
+<h2>${esc(x.g.lider)} y su equipo</h2>
+<p class="motivo">Por su fiel labor misionera durante ${esc(mes)}, llevando la Palabra a las filiales y cuidando a las familias que Dios añadió.</p>
+<div class="datos"><div><b>${x.c.n}</b>visitas</div><div><b>${x.c.total}</b>personas alcanzadas</div><div><b>${x.c.nuevos}</b>personas nuevas</div><div><b>${x.c.decisiones}</b>decisiones de fe</div></div>
+<p class="cita">"Id por todo el mundo; predicad el evangelio a toda criatura." Marcos 16:15</p>
+</div>
+<div class="firmas"><div>${imgFirma(firmas.pastorGeneral?.img).replace('img-firma', '')}<div class="l">${esc(firmas.pastorGeneral?.nombre || '') || '&nbsp;'}<small>Pastor General</small></div></div><div><div class="l">&nbsp;<small>Coordinador de misiones</small></div></div></div>
+</div></div>
+<script>document.fonts && document.fonts.ready.then(()=>setTimeout(()=>print(),400));</script></body></html>`;
+    abrirVentana(`Reconocimiento ${x.g.nombre}`, html);
 }
 
 // ---------------------------------------------------------------- Excel (.xlsx) con varias hojas
@@ -462,14 +716,21 @@ export async function excel(reportes, config, oracion = [], nombreArchivo = 'rep
         return {
             Fecha: r.fecha, Grupo: r.grupo, Encargado: r.lider, Filial: r.mision, 'Pastor de filial': r.pastorFilial, Actividad: r.tipo,
             Predicador: r.predicador || '', Tema: r.tema || '', 'Cita bíblica': r.cita || '',
-            Adultos: r.adultos, Niños: r.ninos, Total: r.total, 'Primera vez': cp.nuevo, 'Aceptaron a Cristo': cp.acepto, Reconciliaciones: cp.reconcilio, 'Quieren bautizarse': cp.bautismo,
+            Hombres: r.conDesglose ? r.hombres : '', Mujeres: r.conDesglose ? r.mujeres : '', Jóvenes: r.conDesglose ? r.jovenes : '',
+            Adultos: r.adultos, Niños: r.ninos, Total: r.total, Miembros: r.miembros ?? '', Visitas: r.visitantes ?? '', 'Primera vez': cp.nuevo, 'Aceptaron a Cristo': cp.acepto, Reconciliaciones: cp.reconcilio, 'Quieren bautizarse': cp.bautismo,
             Ofrenda: r.ofrenda, 'Equipo asistió': c.asistio, 'Equipo faltó': c.falta, 'Equipo con permiso': c.permiso,
             'Actividad realizada': r.actividadRealizada || '', 'Próxima visita': r.proximaFecha || '', 'Actividad programada': r.actividadProgramada || '',
             'Visitas realizadas': r.visitasRealizadas || '', 'Hermanos enfermos y oración': textoOracion(r) || '', Observaciones: r.observaciones || '',
-            Revisado: r.revision ? 'Sí' : 'No', 'Comentario del administrador': r.revision?.comentario || ''
+            Revisado: r.revision ? 'Sí' : 'No', 'Comentario del administrador': r.revision?.comentario || '',
+            'Hora inicio': r.horaInicio, 'Hora fin': r.horaFin, Lugar: r.lugar, Latitud: r.ubicacion?.lat ?? '', Longitud: r.ubicacion?.lng ?? '',
+            'Gasto transporte': r.gastos.transporte, 'Gasto alimentación': r.gastos.alimentacion, 'Gasto materiales': r.gastos.materiales, 'Gasto total': r.gastoTotal, Balance: Math.round((r.ofrenda - r.gastoTotal) * 100) / 100,
+            Tratados: r.material.tratados, Biblias: r.material.biblias, Folletos: r.material.folletos,
+            Bautismos: r.eventos.bautismos, 'Niños presentados': r.eventos.presentaciones, 'Santa Cena': r.eventos.santaCena ? 'Sí' : '', 'Otro evento': r.eventos.otro,
+            Calificación: r.calificacion || '', Dificultades: r.dificultades.join(', '), Testimonio: r.testimonio
         };
     });
-    const hojaPersonas = reportes.flatMap(r => r.personas.map(p => ({ Fecha: r.fecha, Filial: r.mision, Grupo: r.grupo, Nombre: p.nombre, Teléfono: p.telefono || '', Registro: TIPOS_PERSONA[p.tipo] || p.tipo })));
+    const hojaPersonas = reportes.flatMap(r => r.personas.map(p => ({ Fecha: r.fecha, Filial: r.mision, Grupo: r.grupo, Nombre: p.nombre, Teléfono: p.telefono || '', Registro: TIPOS_PERSONA[p.tipo] || p.tipo, Edad: EDADES[p.edad] || '', Sexo: p.sexo === 'H' ? 'Hombre' : p.sexo === 'M' ? 'Mujer' : '', Sector: p.sector || '', 'Invitado por': p.invitadoPor || '' })));
+    const hojaNecesidades = reportes.flatMap(r => r.necesidades.map((n, i) => { const st = r.necesidadesEstado?.[claveNecesidad(n, i)] || {}; return { Fecha: r.fecha, Filial: r.mision, Grupo: r.grupo, Necesidad: n.descripcion, Prioridad: PRIORIDADES[n.prioridad] || '', Estado: ESTADOS_NECESIDAD[st.estado || 'pendiente'], Nota: st.nota || '' }; }));
     const hojaEquipo = gruposOrdenados(config).flatMap(g => asistenciaEquipo(reportes.filter(r => r.grupoId === g.id), g).filter(x => x.n || !x.antiguo)
         .map(x => ({ Grupo: g.nombre, Integrante: x.nombre, Asistió: x.asistio, Faltó: x.falta, Permiso: x.permiso, '% asistencia': x.pct === null ? '' : x.pct / 100 })));
     const hojaOracion = oracion.map(o => ({ Nombre: o.nombre, Necesidad: o.necesidad, Filial: o.mision, Grupo: config.grupos[o.grupoId]?.nombre || '', Estado: ESTADOS_ORACION[o.estado] || o.estado, Desde: (o.creada || '').slice(0, 10), Actualizado: (o.actualizada || '').slice(0, 10) }));
@@ -482,8 +743,9 @@ export async function excel(reportes, config, oracion = [], nombreArchivo = 'rep
         return h;
     };
     const hr = agregar(hojaReportes, 'Reportes', [11, 12, 22, 12, 18, 16, 20, 22, 14, 8, 8, 8, 10, 10, 10, 10, 9, 9, 9, 9, 40, 12, 40, 40, 40, 40, 9, 30]);
-    Object.keys(hr).forEach(k => { if (/^Q\d+$/.test(k) && typeof hr[k].v === 'number') hr[k].z = '"$"#,##0.00'; });
-    agregar(hojaPersonas, 'Personas y decisiones', [11, 12, 12, 26, 12, 20]);
+    Object.keys(hr).forEach(k => { if (/^V\d+$/.test(k) && typeof hr[k].v === 'number') hr[k].z = '"$"#,##0.00'; });
+    agregar(hojaPersonas, 'Personas y decisiones', [11, 12, 12, 26, 12, 20, 12, 9, 20, 22]);
+    agregar(hojaNecesidades, 'Necesidades', [11, 12, 12, 40, 14, 12, 30]);
     const he = agregar(hojaEquipo, 'Asistencia del equipo', [12, 26, 9, 9, 9, 13]);
     Object.keys(he).forEach(k => { if (/^F\d+$/.test(k) && typeof he[k].v === 'number') he[k].z = '0%'; });
     agregar(hojaOracion, 'Oración', [24, 36, 12, 12, 18, 11, 11]);

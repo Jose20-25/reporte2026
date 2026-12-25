@@ -37,6 +37,7 @@
                 <div><h1 id="tituloForm">Nuevo reporte</h1><p id="borradorAviso">Lo que escribas se guarda solo en este teléfono hasta que envíes el reporte.</p></div>
             </div>
             <form id="formRep" novalidate>
+                <div class="avance" id="avance" aria-live="polite"><div class="avance-txt"><b id="avancePct">0%</b><span id="avanceSig">Empieza eligiendo la filial.</span></div><div class="avance-barra"><i id="avanceBarra"></i></div></div>
                 <div class="bloque">
                     <h3>¿Qué filial visitaron?</h3>
                     <p class="muted">Toca la filial donde se realizó la actividad.</p>
@@ -68,15 +69,28 @@
 
                 <div class="bloque">
                     <h3>Asistencia y ofrenda</h3>
-                    <p class="muted">Cuántas personas de la comunidad asistieron y cuánto se recolectó.</p>
-                    <div class="rejilla c3">
-                        <div class="campo"><span id="lAd">Adultos</span>
-                            <div class="contador"><button type="button" data-paso="-1" data-obj="adultos" aria-label="Restar adulto">−</button><input id="adultos" name="adultos" type="number" inputmode="numeric" min="0" value="0" aria-labelledby="lAd"><button type="button" data-paso="1" data-obj="adultos" aria-label="Sumar adulto">+</button></div>
+                    <p class="muted">Cuántas personas de la comunidad asistieron. No cuentes al equipo misionero.</p>
+                    <p id="avisoDesglose" class="aviso-suave oculto"></p>
+                    <div class="rejilla c4 contadores">
+                        <div class="campo"><span id="l_hombres">Hombres</span>
+                            <div class="contador"><button type="button" data-paso="-1" data-obj="hombres" aria-label="Restar">−</button><input id="hombres" name="hombres" type="number" inputmode="numeric" min="0" value="0" aria-labelledby="l_hombres"><button type="button" data-paso="1" data-obj="hombres" aria-label="Sumar">+</button></div>
                         </div>
-                        <div class="campo"><span id="lNi">Niños</span>
-                            <div class="contador"><button type="button" data-paso="-1" data-obj="ninos" aria-label="Restar niño">−</button><input id="ninos" name="ninos" type="number" inputmode="numeric" min="0" value="0" aria-labelledby="lNi"><button type="button" data-paso="1" data-obj="ninos" aria-label="Sumar niño">+</button></div>
+                        <div class="campo"><span id="l_mujeres">Mujeres</span>
+                            <div class="contador"><button type="button" data-paso="-1" data-obj="mujeres" aria-label="Restar">−</button><input id="mujeres" name="mujeres" type="number" inputmode="numeric" min="0" value="0" aria-labelledby="l_mujeres"><button type="button" data-paso="1" data-obj="mujeres" aria-label="Sumar">+</button></div>
                         </div>
+                        <div class="campo"><span id="l_jovenes">Jóvenes</span>
+                            <div class="contador"><button type="button" data-paso="-1" data-obj="jovenes" aria-label="Restar">−</button><input id="jovenes" name="jovenes" type="number" inputmode="numeric" min="0" value="0" aria-labelledby="l_jovenes"><button type="button" data-paso="1" data-obj="jovenes" aria-label="Sumar">+</button></div>
+                        </div>
+                        <div class="campo"><span id="l_ninos">Niños</span>
+                            <div class="contador"><button type="button" data-paso="-1" data-obj="ninos" aria-label="Restar">−</button><input id="ninos" name="ninos" type="number" inputmode="numeric" min="0" value="0" aria-labelledby="l_ninos"><button type="button" data-paso="1" data-obj="ninos" aria-label="Sumar">+</button></div>
+                        </div>
+                    </div>
+                    <div class="rejilla c2" style="margin-top:14px;align-items:end">
                         <div class="campo"><span>Total</span><div class="total-grande"><span>Asistentes</span><b id="total">0</b></div></div>
+                        <div class="campo"><span id="l_miembros">De ellos, ¿cuántos ya son miembros?</span>
+                            <div class="contador"><button type="button" data-paso="-1" data-obj="miembros" aria-label="Restar">−</button><input id="miembros" name="miembros" type="number" inputmode="numeric" min="0" value="0" aria-labelledby="l_miembros"><button type="button" data-paso="1" data-obj="miembros" aria-label="Sumar">+</button></div>
+                            <small id="visitantesTxt">El resto cuenta como visitas.</small>
+                        </div>
                     </div>
                     <label class="campo" style="margin-top:14px;max-width:260px"><span>Ofrenda recolectada</span>
                         <div class="dinero"><span aria-hidden="true">$</span><input id="ofrenda" name="ofrenda" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0.00"></div>
@@ -113,6 +127,61 @@
                     </div>
                 </div>
 
+                <details class="bloque plegable" id="blqLugar">
+                    <summary><span><b>Hora y lugar</b><small>A qué hora fue, dónde y su ubicación en el mapa.</small></span><i class="estado-blq"></i></summary>
+                    <div class="rejilla">
+                        <div class="rejilla c3">
+                            <label class="campo"><span>Hora de inicio</span><input type="time" name="horaInicio" id="horaInicio"></label>
+                            <label class="campo"><span>Hora de fin</span><input type="time" name="horaFin" id="horaFin"></label>
+                            <label class="campo"><span>Lugar</span><input name="lugar" id="lugar" maxlength="100" placeholder="Ej: Casa de la familia López"></label>
+                        </div>
+                        <div class="ubicacion"><button type="button" class="btn btn-sec btn-chico" id="btnUbic">Usar mi ubicación</button><span id="ubicTxt" class="muted pequeno">Toca el botón estando en el lugar de la actividad.</span></div>
+                    </div>
+                </details>
+
+                <details class="bloque plegable" id="blqGastos">
+                    <summary><span><b>Gastos y material repartido</b><small>Lo que se gastó en la visita y el material que se entregó.</small></span><i class="estado-blq"></i></summary>
+                    <div class="rejilla">
+                        <div class="rejilla c3">
+                            <label class="campo"><span>Transporte</span><div class="dinero"><span aria-hidden="true">$</span><input name="gTransporte" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0.00"></div></label>
+                            <label class="campo"><span>Alimentación</span><div class="dinero"><span aria-hidden="true">$</span><input name="gAlimentacion" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0.00"></div></label>
+                            <label class="campo"><span>Materiales</span><div class="dinero"><span aria-hidden="true">$</span><input name="gMateriales" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0.00"></div></label>
+                        </div>
+                        <p class="pequeno" id="balanceTxt"></p>
+                        <div class="rejilla c3">
+                            <label class="campo"><span>Tratados</span><input name="mTratados" type="number" inputmode="numeric" min="0" placeholder="0"></label>
+                            <label class="campo"><span>Biblias</span><input name="mBiblias" type="number" inputmode="numeric" min="0" placeholder="0"></label>
+                            <label class="campo"><span>Folletos o revistas</span><input name="mFolletos" type="number" inputmode="numeric" min="0" placeholder="0"></label>
+                        </div>
+                    </div>
+                </details>
+
+                <details class="bloque plegable" id="blqEventos">
+                    <summary><span><b>Eventos especiales</b><small>Bautismos, Santa Cena, presentación de niños u otro.</small></span><i class="estado-blq"></i></summary>
+                    <div class="rejilla">
+                        <div class="rejilla c3">
+                            <label class="campo"><span>Bautismos realizados</span><input name="eBautismos" type="number" inputmode="numeric" min="0" placeholder="0"></label>
+                            <label class="campo"><span>Niños presentados</span><input name="ePresentaciones" type="number" inputmode="numeric" min="0" placeholder="0"></label>
+                            <label class="check-grande"><input type="checkbox" name="eSantaCena" value="1"><span>Hubo Santa Cena</span></label>
+                        </div>
+                        <label class="campo"><span>Otro evento</span><input name="eOtro" maxlength="120" placeholder="Ej: boda, aniversario de la filial"></label>
+                    </div>
+                </details>
+
+                <details class="bloque plegable" id="blqNecesidades">
+                    <summary><span><b>Necesidades de la filial</b><small>Lo que hace falta: sillas, sonido, techo, apoyo pastoral…</small></span><i class="estado-blq"></i></summary>
+                    <div class="cab-seccion" style="margin:4px 0 10px"><p class="muted pequeno">El administrador las verá en la ficha de la filial y marcará cuando se resuelvan.</p><button type="button" id="agregarNecesidad" class="btn btn-sec btn-chico">Agregar necesidad</button></div>
+                    <div id="necesidades" class="filas-din"></div>
+                </details>
+
+                <details class="bloque plegable" id="blqEvaluacion">
+                    <summary><span><b>¿Cómo estuvo la actividad?</b><small>Una calificación y lo que la dificultó.</small></span><i class="estado-blq"></i></summary>
+                    <div class="rejilla">
+                        <div class="estrellas" role="radiogroup" aria-label="Calificación de la actividad"><label><input type="radio" name="calificacion" value="1" aria-label="1 de 5"><span aria-hidden="true">★</span></label><label><input type="radio" name="calificacion" value="2" aria-label="2 de 5"><span aria-hidden="true">★</span></label><label><input type="radio" name="calificacion" value="3" aria-label="3 de 5"><span aria-hidden="true">★</span></label><label><input type="radio" name="calificacion" value="4" aria-label="4 de 5"><span aria-hidden="true">★</span></label><label><input type="radio" name="calificacion" value="5" aria-label="5 de 5"><span aria-hidden="true">★</span></label><em id="calTxt" class="muted pequeno"></em></div>
+                        <div class="campo"><span>Dificultades</span><div class="chips-check" id="dificultades"></div></div>
+                    </div>
+                </details>
+
                 <div class="bloque">
                     <h3>Seguimiento pastoral</h3>
                     <p class="muted">&nbsp;</p>
@@ -127,7 +196,10 @@
                 </div>
 
                 <div class="bloque">
-                    <label class="campo"><span>Observaciones</span><textarea name="observaciones" id="observaciones" placeholder="Testimonios, novedades u otros detalles."></textarea></label>
+                    <div class="rejilla">
+                        <label class="campo"><span>Testimonio destacado</span><textarea name="testimonio" id="testimonio" rows="3" placeholder="Un milagro, una sanidad o algo que Dios hizo en esta visita. Sale resaltado en los informes."></textarea></label>
+                        <label class="campo"><span>Observaciones</span><textarea name="observaciones" id="observaciones" placeholder="Novedades u otros detalles."></textarea></label>
+                    </div>
                 </div>
 
                 <div class="bloque">
@@ -175,7 +247,7 @@
     </main>
 
     <script type="module">
-        import { exigirSesion, normalizarReporte, ordenarReportes, esc, $, $$, fmtFecha, hoyISO, toast, abrirModal, confirmar, mensajeError, marcarConexion, registrarSW, ESTADOS, TIPOS_PERSONA, contarPersonas, ESTADOS_ORACION, reducirImagen, puedeEditar, fmtDinero, pintarIconos } from './app.js';
+        import { exigirSesion, normalizarReporte, ordenarReportes, esc, $, $$, fmtFecha, hoyISO, toast, abrirModal, confirmar, mensajeError, marcarConexion, registrarSW, ESTADOS, TIPOS_PERSONA, contarPersonas, ESTADOS_ORACION, reducirImagen, puedeEditar, fmtDinero, pintarIconos, EDADES, PRIORIDADES, DIFICULTADES, colorFilial } from './app.js';
         import { pdfReporte, enviarWhatsApp, asistenciaEquipo, conteo, detalleHTML, cargarFotosEn } from './informes.js';
         import { encolarAviso, procesarAvisos, textoAviso, avisosActivos } from './avisos.js';
         marcarConexion(); registrarSW();
@@ -221,7 +293,7 @@
         const filialesActivas = config.filiales.filter(f => f.activa !== false);
         const filialCasa = filialesActivas.length === 1 ? filialesActivas[0] : null;
         $('#filiales').innerHTML = filialesActivas.map(f => `
-            <label class="filial-op"><input type="radio" name="filial" value="${esc(f.id)}" required>
+            <label class="filial-op" style="--fc:${esc(f.color)}"><input type="radio" name="filial" value="${esc(f.id)}" required>
                 <img src="${esc(f.logo || 'logo/Central.png')}" alt="" loading="lazy">
                 <b>${esc(f.mision)}</b><small>${esc(f.pastor ? 'Pastor: ' + f.pastor : f.descripcion || '')}</small></label>`).join('') || '<p class="vacio">No hay filiales activas. Avísale al administrador.</p>';
 
@@ -240,9 +312,14 @@
         function filaPersona(p = {}) {
             const div = document.createElement('div');
             div.className = 'fila-din persona';
+            const opc = (obj, val, vacio) => `<option value="">${vacio}</option>` + Object.entries(obj).map(([k, t]) => `<option value="${k}"${k === val ? ' selected' : ''}>${t}</option>`).join('');
             div.innerHTML = `<input class="input" data-k="nombre" placeholder="Nombre" maxlength="80" value="${esc(p.nombre || '')}" aria-label="Nombre de la persona">
                 <input class="input" data-k="telefono" placeholder="Teléfono (opcional)" inputmode="tel" maxlength="20" value="${esc(p.telefono || '')}" aria-label="Teléfono">
                 <select class="input" data-k="tipo" aria-label="Registro">${Object.entries(TIPOS_PERSONA).map(([k, t]) => `<option value="${k}"${k === (p.tipo || 'nuevo') ? ' selected' : ''}>${t}</option>`).join('')}</select>
+                <select class="input" data-k="edad" aria-label="Edad">${opc(EDADES, p.edad, 'Edad…')}</select>
+                <select class="input" data-k="sexo" aria-label="Sexo">${opc({ H: 'Hombre', M: 'Mujer' }, p.sexo, 'Sexo…')}</select>
+                <input class="input" data-k="sector" placeholder="Sector o colonia" maxlength="60" value="${esc(p.sector || '')}" aria-label="Sector o colonia">
+                <input class="input" data-k="invitadoPor" placeholder="¿Quién la invitó?" list="listaPredicadores" maxlength="60" value="${esc(p.invitadoPor || '')}" aria-label="Quién la invitó">
                 <button type="button" class="btn-icono" data-quitar aria-label="Quitar persona">✕</button>`;
             $('#personas').appendChild(div);
             return div;
@@ -256,7 +333,34 @@
             $('#oracionForm').appendChild(div);
             return div;
         }
-        const leerFilas = (cont, claves) => $$('.fila-din', cont).map(f => Object.fromEntries(claves.map(k => [k, $(`[data-k=${k}]`, f).value.trim()]))).filter(x => x.nombre);
+        function filaNecesidad(n = {}) {
+            const div = document.createElement('div');
+            div.className = 'fila-din necesidad';
+            div.innerHTML = `<input class="input" data-k="descripcion" placeholder="Qué hace falta" maxlength="140" value="${esc(n.descripcion || '')}" aria-label="Necesidad">
+                <select class="input" data-k="prioridad" aria-label="Prioridad">${Object.entries(PRIORIDADES).map(([k, t]) => `<option value="${k}"${k === (n.prioridad || 'media') ? ' selected' : ''}>${t}</option>`).join('')}</select>
+                <button type="button" class="btn-icono" data-quitar aria-label="Quitar necesidad">✕</button>`;
+            $('#necesidades').appendChild(div);
+            return div;
+        }
+        $('#agregarNecesidad').addEventListener('click', () => { $('input', filaNecesidad()).focus(); });
+        $('#dificultades').innerHTML = DIFICULTADES.map(d => `<label><input type="checkbox" name="dif" value="${esc(d)}"><span>${esc(d)}</span></label>`).join('');
+        const CAMPOS_PERSONA = ['nombre', 'telefono', 'tipo', 'edad', 'sexo', 'sector', 'invitadoPor'];
+        // Ubicación del lugar de la actividad
+        let ubicacion = null;
+        function pintarUbic() {
+            $('#ubicTxt').innerHTML = ubicacion ? `Ubicación guardada · <a href="https://www.google.com/maps?q=${ubicacion.lat},${ubicacion.lng}" target="_blank" rel="noopener">ver en el mapa</a> · <button type="button" class="btn-enlace" id="quitarUbic">Quitar</button>` : 'Toca el botón estando en el lugar de la actividad.';
+            $('#btnUbic').textContent = ubicacion ? 'Actualizar ubicación' : 'Usar mi ubicación';
+        }
+        $('#btnUbic').addEventListener('click', () => {
+            if (!navigator.geolocation) { toast('Este teléfono no permite leer la ubicación.', 'error'); return; }
+            $('#ubicTxt').textContent = 'Buscando la ubicación…';
+            navigator.geolocation.getCurrentPosition(p => {
+                ubicacion = { lat: Math.round(p.coords.latitude * 1e5) / 1e5, lng: Math.round(p.coords.longitude * 1e5) / 1e5 };
+                pintarUbic(); calcular(); guardarBorrador();
+            }, ex => { pintarUbic(); toast(ex.code === 1 ? 'Permite el acceso a la ubicación para guardarla.' : 'No se pudo leer la ubicación. Intenta al aire libre.', 'error'); }, { enableHighAccuracy: true, timeout: 15000 });
+        });
+        $('#ubicTxt').addEventListener('click', e => { if (e.target.id === 'quitarUbic') { ubicacion = null; pintarUbic(); calcular(); guardarBorrador(); } });
+        const leerFilas = (cont, claves) => $$('.fila-din', cont).map(f => Object.fromEntries(claves.map(k => [k, $(`[data-k=${k}]`, f).value.trim()]))).filter(x => x[claves[0]]);
         $('#agregarPersona').addEventListener('click', () => { $('input', filaPersona()).focus(); calcular(); });
         $('#agregarOracion').addEventListener('click', () => { $('input', filaOracion()).focus(); });
         form.addEventListener('click', e => { const q = e.target.closest('[data-quitar]'); if (q) { q.closest('.fila-din').remove(); calcular(); guardarBorrador(); } });
@@ -277,14 +381,45 @@
         });
         $('#fotos').addEventListener('click', e => { const b = e.target.closest('[data-quitar-foto]'); if (b) { fotos.splice(Number(b.dataset.quitarFoto), 1); pintarFotos(); guardarBorrador(); } });
 
+        const entero = id => Math.max(0, parseInt(form.elements[id]?.value) || 0);
+        const decimal = id => Math.max(0, parseFloat(form.elements[id]?.value) || 0);
         function calcular() {
-            const a = Math.max(0, parseInt($('#adultos').value) || 0), n = Math.max(0, parseInt($('#ninos').value) || 0);
-            $('#total').textContent = a + n;
+            const total = entero('hombres') + entero('mujeres') + entero('jovenes') + entero('ninos');
+            $('#total').textContent = total;
+            if (entero('miembros') > total) form.elements.miembros.value = total;
+            const mie = entero('miembros');
+            $('#visitantesTxt').textContent = total ? `${total - mie} de visita.` : 'El resto cuenta como visitas.';
             const eq = miembros.map((m, i) => form.querySelector(`input[name="m${i}"]:checked`)?.value || 'asistio');
             const c = { asistio: 0, falta: 0, permiso: 0 }; eq.forEach(x => c[x]++);
             $('#resumenEq').innerHTML = `<span class="chip si">${c.asistio} asistieron</span><span class="chip no">${c.falta} faltaron</span><span class="chip perm">${c.permiso} con permiso</span>`;
-            const cp = contarPersonas(leerFilas($('#personas'), ['nombre', 'telefono', 'tipo']));
+            const cp = contarPersonas(leerFilas($('#personas'), CAMPOS_PERSONA));
             $('#resumenPersonas').innerHTML = Object.entries(TIPOS_PERSONA).filter(([k]) => cp[k]).map(([k, t]) => `<span class="chip${k === 'acepto' ? ' si' : ''}">${cp[k]} · ${t}</span>`).join('');
+            const gasto = decimal('gTransporte') + decimal('gAlimentacion') + decimal('gMateriales');
+            $('#balanceTxt').textContent = gasto ? `Gastos: ${fmtDinero(gasto)} · Ofrenda: ${fmtDinero(decimal('ofrenda'))} · Balance: ${fmtDinero(decimal('ofrenda') - gasto)}` : '';
+            const cal = form.querySelector('input[name=calificacion]:checked')?.value;
+            $('#calTxt').textContent = cal ? ['', 'Muy difícil', 'Regular', 'Buena', 'Muy buena', 'Excelente'][cal] : 'Toca las estrellas';
+            // Bloques opcionales: una marca cuando ya tienen algo
+            const lleno = { blqLugar: form.elements.horaInicio.value || form.elements.lugar.value || ubicacion, blqGastos: gasto || decimal('mTratados') + decimal('mBiblias') + decimal('mFolletos'),
+                blqEventos: entero('eBautismos') + entero('ePresentaciones') || form.elements.eSantaCena.checked || form.elements.eOtro.value, blqNecesidades: leerFilas($('#necesidades'), ['descripcion']).length,
+                blqEvaluacion: cal || form.querySelector('input[name=dif]:checked') };
+            Object.entries(lleno).forEach(([id, v]) => $('#' + id).classList.toggle('lleno', !!v));
+            // Avance del reporte
+            const pasos = [
+                [form.querySelector('input[name=filial]:checked'), 'Elige la filial que visitaron.'],
+                [form.elements.tipo.value, 'Elige el tipo de actividad.'],
+                [total > 0, 'Cuenta a los asistentes.'],
+                [form.elements.tema.value.trim() && form.elements.predicador.value.trim(), 'Escribe el predicador y el tema.'],
+                [form.elements.actividadRealizada.value.trim(), 'Describe la actividad realizada.'],
+                [form.elements.proximaFecha.value, 'Pon la fecha de la próxima visita.'],
+                [form.elements.horaInicio.value || form.elements.lugar.value, 'Anota la hora y el lugar.'],
+                [fotos.length, 'Agrega al menos una foto.']
+            ];
+            const hechos = pasos.filter(p => p[0]).length, sig = pasos.find(p => !p[0]);
+            $('#avancePct').textContent = Math.round(100 * hechos / pasos.length) + '%';
+            $('#avanceBarra').style.width = (100 * hechos / pasos.length) + '%';
+            $('#avanceSig').textContent = sig ? sig[1] : 'Reporte completo. Ya puedes guardarlo.';
+            $('#avance').classList.toggle('completo', !sig);
+            return pasos.filter(p => !p[0]).map(p => p[1]);
         }
         $$('.contador button').forEach(b => b.addEventListener('click', () => {
             const inp = $('#' + b.dataset.obj);
@@ -296,13 +431,23 @@
         // Borrador automático (no se usa mientras se corrige un reporte)
         const KEY = `borrador-${grupoId}`;
         let editando = null;
-        const CAMPOS = ['tipo', 'adultos', 'ninos', 'ofrenda', 'predicador', 'tema', 'cita', 'actividadRealizada', 'actividadProgramada', 'proximaFecha', 'visitasRealizadas', 'observaciones'];
+        const CAMPOS = ['tipo', 'hombres', 'mujeres', 'jovenes', 'ninos', 'miembros', 'ofrenda', 'predicador', 'tema', 'cita', 'actividadRealizada', 'actividadProgramada', 'proximaFecha', 'visitasRealizadas', 'observaciones', 'testimonio',
+            'horaInicio', 'horaFin', 'lugar', 'gTransporte', 'gAlimentacion', 'gMateriales', 'mTratados', 'mBiblias', 'mFolletos', 'eBautismos', 'ePresentaciones', 'eOtro'];
+        // Un reporte guardado tiene grupos de datos; el formulario los usa sueltos.
+        const vacio0 = v => v ? v : '';
+        const aplanar = r => ({ ...r, filial: r.filialId, ofrenda: r.ofrenda || '', miembros: r.miembros ?? 0,
+            gTransporte: vacio0(r.gastos?.transporte), gAlimentacion: vacio0(r.gastos?.alimentacion), gMateriales: vacio0(r.gastos?.materiales),
+            mTratados: vacio0(r.material?.tratados), mBiblias: vacio0(r.material?.biblias), mFolletos: vacio0(r.material?.folletos),
+            eBautismos: vacio0(r.eventos?.bautismos), ePresentaciones: vacio0(r.eventos?.presentaciones), eSantaCena: !!r.eventos?.santaCena, eOtro: r.eventos?.otro || '',
+            dif: r.dificultades || [], calificacion: r.calificacion || '', adultosSinDesglose: r.conDesglose === false ? r.adultos : 0 });
         function leerFormulario() {
             const f = new FormData(form);
             const datos = Object.fromEntries([...f.entries()].filter(([k]) => !/^m\d+$/.test(k) && typeof f.get(k) === 'string'));
             datos.equipo = miembros.map((m, i) => ({ ...m, estado: f.get('m' + i) || 'asistio' }));
-            datos.personas = leerFilas($('#personas'), ['nombre', 'telefono', 'tipo']);
+            datos.personas = leerFilas($('#personas'), CAMPOS_PERSONA);
             datos.oracion = leerFilas($('#oracionForm'), ['nombre', 'necesidad']);
+            datos.necesidades = leerFilas($('#necesidades'), ['descripcion', 'prioridad']);
+            datos.dif = f.getAll('dif'); datos.eSantaCena = !!f.get('eSantaCena'); datos.ubicacion = ubicacion;
             datos.fotos = fotos;
             return datos;
         }
@@ -316,9 +461,21 @@
             fechaIn.value = datos?.fecha || hoyISO();
             const fil = form.querySelector(`input[name=filial][value="${CSS.escape(datos?.filial || filialCasa?.id || '')}"]`);
             if (fil) fil.checked = true;
-            $('#personas').innerHTML = ''; $('#oracionForm').innerHTML = '';
+            $('#personas').innerHTML = ''; $('#oracionForm').innerHTML = ''; $('#necesidades').innerHTML = '';
+            ubicacion = datos?.ubicacion || null; pintarUbic();
+            $('#avisoDesglose').classList.add('oculto');
+            $$('details.plegable').forEach(d => { d.open = false; });
             if (datos) {
                 CAMPOS.forEach(k => { if (datos[k] != null && form.elements[k]) form.elements[k].value = datos[k]; });
+                if (datos.calificacion) { const r = form.querySelector(`input[name=calificacion][value="${datos.calificacion}"]`); if (r) r.checked = true; }
+                (datos.dif || []).forEach(v => { const c = form.querySelector(`input[name=dif][value="${CSS.escape(v)}"]`); if (c) c.checked = true; });
+                form.elements.eSantaCena.checked = !!datos.eSantaCena;
+                (datos.necesidades || []).forEach(filaNecesidad);
+                if (datos.adultosSinDesglose) {
+                    $('#avisoDesglose').textContent = `Este reporte se hizo cuando solo se contaban adultos y niños (${datos.adultosSinDesglose} adultos). Repártelos entre hombres, mujeres y jóvenes.`;
+                    $('#avisoDesglose').classList.remove('oculto');
+                    form.elements.mujeres.value = datos.adultosSinDesglose;
+                }
                 if (datos.ofrenda === 0) form.elements.ofrenda.value = '';
                 (datos.equipo || []).forEach(m => {
                     const i = miembros.findIndex(x => x.nombre === m.nombre);
@@ -360,7 +517,7 @@
         async function editar(r) {
             const fotosR = r.numFotos ? await api.obtenerFotos(r.id).catch(() => []) : [];
             modoEdicion(r);
-            aplicar({ ...r, filial: r.filialId, fotos: fotosR, ofrenda: r.ofrenda || '' });
+            aplicar({ ...aplanar(r), fotos: fotosR });
             irA('nuevo');
         }
 
@@ -374,11 +531,21 @@
             if (d.fecha > hoyISO()) { err.textContent = 'La fecha no puede ser futura.'; fechaIn.focus(); return; }
             if (!d.tipo) { err.textContent = 'Elige el tipo de actividad.'; $('#tipo').focus(); return; }
             if (d.proximaFecha && d.proximaFecha <= d.fecha) { err.textContent = 'La próxima visita debe ser después de la fecha de esta actividad.'; $('#proximaFecha').focus(); return; }
-            const adultos = Math.max(0, parseInt(d.adultos) || 0), ninos = Math.max(0, parseInt(d.ninos) || 0);
-            const ofrenda = Math.max(0, Math.round((parseFloat(d.ofrenda) || 0) * 100) / 100);
-            if (adultos + ninos === 0 && !await confirmar('¿Nadie asistió?', 'El total de asistentes en la filial es 0. ¿Quieres guardar el reporte así?', { boton: 'Guardar así' })) return;
+            if (d.horaInicio && d.horaFin && d.horaFin <= d.horaInicio) { err.textContent = 'La hora de fin debe ser después de la hora de inicio.'; $('#blqLugar').open = true; $('#horaFin').focus(); return; }
+            const n = k => Math.max(0, parseInt(d[k]) || 0), dinero = k => Math.max(0, Math.round((parseFloat(d[k]) || 0) * 100) / 100);
+            const hombres = n('hombres'), mujeres = n('mujeres'), jovenes = n('jovenes'), ninos = n('ninos');
+            const adultos = hombres + mujeres + jovenes, total = adultos + ninos;
+            const ofrenda = dinero('ofrenda');
+            if (total === 0 && !await confirmar('¿Nadie asistió?', 'El total de asistentes en la filial es 0. ¿Quieres guardar el reporte así?', { boton: 'Guardar así' })) return;
+            const faltan = calcular().filter(t => !/filial|tipo de actividad|asistentes/.test(t));
+            if (total > 0 && faltan.length && !await confirmar('Antes de guardar', `Al reporte todavía le falta:\n• ${faltan.join('\n• ')}\n\nPuedes guardarlo así o seguir llenándolo.`, { boton: 'Guardar así', cancelar: 'Seguir llenando' })) return;
             const reporte = {
-                fecha: d.fecha, tipo: d.tipo, adultos, ninos, total: adultos + ninos, ofrenda,
+                fecha: d.fecha, tipo: d.tipo, hombres, mujeres, jovenes, adultos, ninos, total, ofrenda, miembros: Math.min(total, n('miembros')),
+                horaInicio: d.horaInicio || '', horaFin: d.horaFin || '', lugar: (d.lugar || '').trim(), ubicacion: d.ubicacion || null,
+                gastos: { transporte: dinero('gTransporte'), alimentacion: dinero('gAlimentacion'), materiales: dinero('gMateriales') },
+                material: { tratados: n('mTratados'), biblias: n('mBiblias'), folletos: n('mFolletos') },
+                eventos: { bautismos: n('eBautismos'), presentaciones: n('ePresentaciones'), santaCena: !!d.eSantaCena, otro: (d.eOtro || '').trim() },
+                necesidades: d.necesidades, calificacion: Number(d.calificacion) || 0, dificultades: d.dif, testimonio: (d.testimonio || '').trim(),
                 predicador: d.predicador.trim(), tema: d.tema.trim(), cita: d.cita.trim(), proximaFecha: d.proximaFecha || '',
                 actividadRealizada: d.actividadRealizada.trim(), actividadProgramada: d.actividadProgramada.trim(),
                 visitasRealizadas: d.visitasRealizadas.trim(), observaciones: d.observaciones.trim(),
@@ -429,7 +596,7 @@
                     <p class="muted" style="margin-top:6px">${r.total} asistentes${r.personas.length ? ` · ${r.personas.length} personas nuevas o decisiones` : ''}${cp.acepto ? ` (${cp.acepto} aceptaron a Cristo)` : ''}</p>
                     <p class="muted" style="margin-top:6px">${navigator.onLine ? 'El reporte ya está en el sistema. Puedes corregirlo durante 24 horas.' : 'Estás sin señal: el reporte quedó guardado en este teléfono y se enviará solo cuando vuelva la conexión.'}</p></div>`,
                 acciones: [
-                    { texto: 'Descargar PDF', clase: 'btn-sec', onClick: () => pdfReporte(r, config, fotosGuardadas) },
+                    { texto: 'Descargar PDF', clase: 'btn-sec', onClick: () => pdfReporte(r, config, fotosGuardadas, reportes) },
                     { texto: 'Enviar por WhatsApp', clase: 'btn-wa', onClick: () => enviarWhatsApp(r, config.ajustes.whatsapp) },
                     { texto: 'Listo', clase: 'btn-pri', onClick: d => { d.close(); irA('reportes'); } }
                 ]
@@ -460,7 +627,7 @@
                 <div class="cifra-c"><b>${cp.acepto + cp.reconcilio + cp.bautismo}</b><span>Decisiones de fe</span></div>`;
             $('#listaRep').innerHTML = lista.length ? lista.map(r => {
                 const dd = Number(r.fecha.slice(8, 10));
-                return `<button class="rep" data-id="${esc(r.id)}" type="button">
+                return `<button class="rep" data-id="${esc(r.id)}" type="button" style="--fc:${esc(colorFilial(config, r.filialId))}">
                     <div class="dia"><b>${dd}</b><small>${esc(fmtFecha(r.fecha).split(' ')[1])}</small></div>
                     <div><h4>${esc(r.mision)}</h4><div class="sub">${esc(r.tipo)}${r.personas.length ? ` · ${r.personas.length} ${r.personas.length === 1 ? 'nuevo' : 'nuevos'}` : ''}</div>
                         <div class="chips-rep">${r.pendiente ? '<span class="chip pend">Pendiente de envío</span>' : r.revision ? '<span class="chip si">Revisado</span>' : '<span class="chip">Sin revisar</span>'}${r.revision?.comentario ? '<span class="chip">💬 Comentario</span>' : ''}${puedeEditar(r, perfil) && !esAdmin ? '<span class="chip perm">Se puede corregir</span>' : ''}</div></div>
@@ -484,7 +651,7 @@
                         try { await api.eliminarReporte(r.id, { numFotos: r.numFotos }); d.close(); toast('Reporte eliminado.'); } catch (ex) { toast(mensajeError(ex), 'error'); }
                     } },
                     ...(puedeEditar(r, perfil) ? [{ texto: 'Corregir', clase: 'btn-sec', onClick: d => { d.close(); editar(r); } }] : []),
-                    { texto: 'PDF', clase: 'btn-sec', onClick: () => pdfReporte(r, config, fotosR) },
+                    { texto: 'PDF', clase: 'btn-sec', onClick: () => pdfReporte(r, config, fotosR, reportes) },
                     { texto: 'WhatsApp', clase: 'btn-wa', onClick: () => enviarWhatsApp(r, config.ajustes.whatsapp) }
                 ]
             });

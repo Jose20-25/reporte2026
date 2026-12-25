@@ -22,6 +22,7 @@
             <button role="tab" data-tab="reportes" aria-selected="false"><span data-ico="reportes"></span>Reportes</button>
             <button role="tab" data-tab="seguimiento" aria-selected="false"><span data-ico="seguimiento"></span>Seguimiento<i class="badge" id="tabSeguimiento" hidden></i></button>
             <button role="tab" data-tab="oracion" aria-selected="false"><span data-ico="oracion"></span>Oración<i class="badge" id="tabOracion" hidden></i></button>
+            <button role="tab" data-tab="calendario" aria-selected="false" data-sec><span data-ico="calendario"></span>Calendario</button>
             <button role="tab" data-tab="asistencia" aria-selected="false" data-sec><span data-ico="asistencia"></span>Asistencia</button>
             <button role="tab" data-tab="grupos" aria-selected="false" data-sec><span data-ico="grupos"></span>Grupos</button>
             <button role="tab" data-tab="filiales" aria-selected="false" data-sec><span data-ico="filiales"></span>Filiales</button>
@@ -43,6 +44,10 @@
             <p id="periodoCifras" class="muted pequeno" style="margin:18px 0 8px"></p>
             <div class="cifras" id="cifrasRes"></div>
             <div class="dos-col">
+                <div class="panel"><h2>¿A quiénes alcanzamos?</h2><p class="muted pequeno" id="subQuienes" style="margin:4px 0 14px"></p><div id="quienes"></div></div>
+                <div class="panel"><div class="cab-seccion" style="margin-bottom:4px"><div><h2>Metas del mes</h2><p class="muted pequeno">Se definen al editar cada filial y cada grupo.</p></div><button class="btn btn-sec btn-chico" data-ir="filiales">Definir metas</button></div><div id="metas" class="metas"></div></div>
+            </div>
+            <div class="dos-col">
                 <div class="panel">
                     <div class="cab-seccion" style="margin-bottom:4px"><div><h2>Personas alcanzadas por mes</h2><p class="pequeno">Adultos y niños en las filiales.</p></div>
                         <label class="campo"><span class="sr">Periodo</span><select id="rangoMeses"><option value="6">Últimos 6 meses</option><option value="12">Últimos 12 meses</option></select></label></div>
@@ -60,6 +65,11 @@
                 <div class="panel"><h2>Crecimiento por filial</h2><p class="muted pequeno" style="margin:4px 0 18px" id="subFilial">Asistentes este mes comparado con el mes anterior.</p><div id="graficaFilial" class="barras-h"></div></div>
             </div>
             <div class="panel" style="margin-top:18px">
+                <div class="cab-seccion"><div><h2>Mapa de alcance</h2><p class="pequeno">Lugares donde se ha predicado en los últimos 12 meses, con el color de cada filial.</p></div><button class="btn btn-sec btn-chico" id="btnMapa" type="button">Mostrar el mapa</button></div>
+                <div id="mapa" class="mapa oculto" role="region" aria-label="Mapa de alcance"></div>
+                <p id="mapaInfo" class="muted pequeno"></p>
+            </div>
+            <div class="panel" style="margin-top:18px">
                 <div class="cab-seccion"><div><h2>Últimos reportes</h2></div><button class="btn btn-sec btn-chico" data-ir="reportes">Ver todos</button></div>
                 <div id="ultimos" class="lista-rep"></div>
             </div>
@@ -71,7 +81,14 @@
                 <div class="selector-mes">
                     <label class="campo"><span>Mes</span><select id="mesInforme"></select></label>
                     <button class="btn btn-maiz" id="expMensual" type="button">Informe del mes</button>
-                    <button class="btn btn-sec" id="expAnual" type="button">Informe del año</button>
+                    <details class="menu-informes"><summary class="btn btn-sec">Más informes</summary>
+                        <div class="menu-lista">
+                            <button type="button" id="expTrimestre"><b>Informe del trimestre</b><small>Los tres meses del trimestre del mes elegido</small></button>
+                            <button type="button" id="expAnual"><b>Informe del año</b><small>Mes a mes, filiales, grupos y seguimiento</small></button>
+                            <button type="button" id="expFinanzas"><b>Finanzas del año</b><small>Ofrendas, gastos y balance</small></button>
+                            <button type="button" id="expReconocimiento"><b>Reconocimiento del mes</b><small>Diploma para el grupo con mejor trabajo</small></button>
+                        </div>
+                    </details>
                 </div>
             </div>
             <label class="campo buscar-solo"><span class="sr">Buscar</span><input id="fBuscar" type="search" placeholder="Buscar por nombre, filial o tema"></label>
@@ -127,6 +144,15 @@
             <div id="listaOracion" class="lista-oracion"></div>
         </section>
 
+        <!-- Calendario -->
+        <section id="tab-calendario" class="panel oculto">
+            <div class="cab-seccion"><div><h1>Calendario</h1><p>Visitas realizadas y programadas de todos los grupos.</p></div>
+                <div class="cal-nav"><button type="button" class="btn btn-sec btn-chico" id="calPrev" aria-label="Mes anterior">‹</button><b id="calMes"></b><button type="button" class="btn btn-sec btn-chico" id="calSig" aria-label="Mes siguiente">›</button><button type="button" class="btn-enlace" id="calHoy">Hoy</button></div></div>
+            <div class="cal-leyenda pequeno"><span><i class="hecho"></i>Visita realizada</span><span><i class="prog"></i>Visita programada</span><span id="calFiliales"></span></div>
+            <div id="calendario" class="calendario"></div>
+            <div id="calLista" class="cal-lista"></div>
+        </section>
+
         <!-- Asistencia del equipo -->
         <section id="tab-asistencia" class="oculto">
             <div class="cab-seccion">
@@ -146,6 +172,9 @@
         <section id="tab-filiales" class="panel oculto">
             <div class="cab-seccion"><div><h1>Filiales</h1><p>Las comunidades que visitan los grupos. El pastor aparece solo en el reporte al elegir la filial.</p></div><button class="btn btn-pri" id="nuevaFilial">Agregar filial</button></div>
             <div id="listaFiliales" class="tarjetas"></div>
+            <div class="cab-seccion" style="margin-top:28px"><div><h2>Necesidades de las filiales</h2><p>Lo que los grupos anotaron que hace falta. Marca cuando esté en proceso o resuelto.</p></div>
+                <label class="campo"><span class="sr">Mostrar</span><select id="nEstado"><option value="abiertas">Pendientes y en proceso</option><option value="resuelta">Resueltas</option><option value="">Todas</option></select></label></div>
+            <div id="listaNecesidades" class="lista-seg"></div>
         </section>
 
         <!-- Usuarios -->
@@ -227,8 +256,8 @@
     </main>
 
     <script type="module">
-        import { exigirSesion, normalizarReporte, ordenarReportes, gruposOrdenados, esc, $, $$, fmtFecha, nombreMes, hoyISO, toast, abrirModal, confirmar, mensajeError, marcarConexion, registrarSW, ESTADOS, contarPersonas, ESTADOS_ORACION, fmtDinero, icono, pintarIconos, ESTADOS_SEGUIMIENTO, claveSeguimiento, TIPOS_PERSONA } from './app.js';
-        import { pdfReporte, pdfConsolidado, pdfMensual, pdfAnual, excel, enviarWhatsApp, asistenciaEquipo, conteo, detalleHTML, cargarFotosEn, cifrasDe } from './informes.js';
+        import { exigirSesion, normalizarReporte, ordenarReportes, gruposOrdenados, esc, $, $$, fmtFecha, nombreMes, hoyISO, toast, abrirModal, confirmar, mensajeError, marcarConexion, registrarSW, ESTADOS, contarPersonas, ESTADOS_ORACION, fmtDinero, icono, pintarIconos, ESTADOS_SEGUIMIENTO, claveSeguimiento, TIPOS_PERSONA, PRIORIDADES, ESTADOS_NECESIDAD, colorFilial, COLORES_FILIAL } from './app.js';
+        import { pdfReporte, pdfConsolidado, pdfMensual, pdfAnual, pdfTrimestre, pdfFinanzas, pdfFicha, pdfReconocimiento, mejorGrupo, necesidadesDe, excel, enviarWhatsApp, asistenciaEquipo, conteo, detalleHTML, cargarFotosEn, cifrasDe } from './informes.js';
         import { CANALES, enviarAviso, avisosActivos } from './avisos.js';
         import { dibujarFirma, firmaDesdeArchivo } from './firmas.js';
         marcarConexion(); registrarSW(); pintarIconos();
@@ -242,7 +271,7 @@
         api.borrarDatosAntiguos();
 
         // ---------------- Pestañas
-        const TABS = ['resumen', 'reportes', 'seguimiento', 'oracion', 'asistencia', 'grupos', 'filiales', 'usuarios', 'ajustes'];
+        const TABS = ['resumen', 'reportes', 'seguimiento', 'oracion', 'calendario', 'asistencia', 'grupos', 'filiales', 'usuarios', 'ajustes'];
         function irA(tab) {
             if (!TABS.includes(tab)) tab = 'resumen';
             $$('.panel-nav [data-tab]').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === tab));
@@ -282,7 +311,7 @@
         }
         document.addEventListener('click', async e => { if (e.target.closest('[data-cargar-todo]')) { e.target.disabled = true; await cargarTodo(); toast('Se cargaron todos los reportes.'); } });
 
-        function pintarTodo() { llenarSelects(); pintarResumen(); pintarTabla(); pintarSeguimiento(); pintarAsistencia(); pintarGrupos(); pintarFiliales(); pintarAjustes(); pintarOracion(); }
+        function pintarTodo() { llenarSelects(); pintarResumen(); pintarTabla(); pintarSeguimiento(); pintarCalendario(); pintarNecesidades(); if (mapaVivo) pintarMapa(); pintarAsistencia(); pintarGrupos(); pintarFiliales(); pintarAjustes(); pintarOracion(); }
 
         // Completa reportes antiguos con grupoId/filialId/equipo para que las reglas de seguridad funcionen.
         async function migrar(lista) {
@@ -332,7 +361,7 @@
                     .sort((x, y) => x.proximaFecha.localeCompare(y.proximaFecha))[0];
                 const cuando = dias === null ? 'Sin visitas en el último año' : dias === 0 ? 'Visitada hoy' : dias === 1 ? 'Visitada ayer' : `Hace ${dias} días`;
                 return `<li class="ruta-nodo ${est}"><span class="punto"><img src="${esc(f.logo || 'logo/Central.png')}" alt=""></span>
-                    <div class="ruta-txt"><b>${esc(f.mision)}</b><span class="cuando">${cuando}</span>
+                    <div class="ruta-txt"><b><i class="punto-color" style="--fc:${esc(f.color)}"></i>${esc(f.mision)}</b><span class="cuando">${cuando}</span>
                     ${ult ? `<small>${esc(nombreGrupo(ult.grupoId))} · ${esc(fmtFecha(ult.fecha))}</small>` : ''}
                     ${prox ? `<small class="prox">Próxima: ${esc(fmtFecha(prox.proximaFecha))}</small>` : ''}</div></li>`;
             };
@@ -360,6 +389,9 @@
             if (sinRevisar) avisos.push(`<b>${plural(sinRevisar, 'reporte sin revisar.', 'reportes sin revisar.')}</b> <button class="btn-enlace" data-ver-sin-revisar>Revisarlos</button>`);
             if (segAbiertas) avisos.push(`<b>${plural(segAbiertas, 'persona nueva sin contactar.', 'personas nuevas sin contactar.')}</b> <button class="btn-enlace" data-ir="seguimiento">Ver seguimiento</button>`);
             if (sinReportar.length && dia >= 20) avisos.push(`<b>Sin reportes este mes:</b> ${sinReportar.map(g => esc(`${g.nombre} (${g.lider})`)).join(', ')}.`);
+            const urgentes = necesidadesDe(reportes).filter(n => n.prioridad === 'alta' && n.estado === 'pendiente').length;
+            if (urgentes) avisos.push(`<b>${plural(urgentes, 'necesidad urgente', 'necesidades urgentes')} de las filiales sin atender.</b> <button class="btn-enlace" data-ir="filiales">Ver necesidades</button>`);
+            pintarQuienes(delMes(mesActual), nomA); pintarMetas(mesActual, dia);
             $('#alertas').innerHTML = avisos.length ? `<div class="panel rejilla alertas" style="margin-bottom:18px">${avisos.map(a => `<p>${a}</p>`).join('')}</div>` : '';
 
             $('#graficaMes').innerHTML = barrasApiladas(meses, [
@@ -374,7 +406,7 @@
             $('#subFilial').textContent = `Asistentes del 1 al ${dia} de ${nomA}. La marca gris es lo que llevaban a esta fecha en ${nomB}.`;
             const porF = config.filiales.filter(f => f.activa !== false).map(f => ({ f, a: delMes(mesActual).filter(r => r.filialId === f.id).reduce((s, r) => s + r.total, 0), b: hastaDia(mesPrevio).filter(r => r.filialId === f.id).reduce((s, r) => s + r.total, 0) }));
             const maxF = Math.max(1, ...porF.map(x => Math.max(x.a, x.b)));
-            $('#graficaFilial').innerHTML = porF.map(({ f, a, b }) => `<div class="barra-h" title="${esc(nomB)}: ${b}"><span>${esc(f.mision)}</span><div class="pista con-marca"><i style="width:${Math.round(100 * a / maxF)}%"></i>${b ? `<em style="left:${Math.round(100 * b / maxF)}%"></em>` : ''}</div><b>${a}</b></div>`).join('');
+            $('#graficaFilial').innerHTML = porF.map(({ f, a, b }) => `<div class="barra-h" title="${esc(nomB)}: ${b}"><span>${esc(f.mision)}</span><div class="pista con-marca"><i style="width:${Math.round(100 * a / maxF)}%;background:${esc(f.color)}"></i>${b ? `<em style="left:${Math.round(100 * b / maxF)}%"></em>` : ''}</div><b>${a}</b></div>`).join('');
 
             // Agenda: la próxima visita más reciente programada por cada grupo y filial
             const hace14 = new Date(Date.now() - 14 * 864e5).toISOString().slice(0, 10);
@@ -394,7 +426,7 @@
         const chipEstado = r => r.pendiente ? '<span class="chip pend">Enviándose</span>' : r.revision ? '<span class="chip si">Revisado</span>' : '<span class="chip">Sin revisar</span>';
         const tarjetaRep = r => {
             const dd = Number(r.fecha.slice(8, 10));
-            return `<button class="rep" data-id="${esc(r.id)}" type="button"><div class="dia"><b>${dd}</b><small>${esc(fmtFecha(r.fecha).split(' ')[1])}</small></div>
+            return `<button class="rep" data-id="${esc(r.id)}" type="button" style="--fc:${esc(colorFilial(config, r.filialId))}"><div class="dia"><b>${dd}</b><small>${esc(fmtFecha(r.fecha).split(' ')[1])}</small></div>
                 <div><h4>${esc(r.mision)}</h4><div class="sub">${esc(nombreGrupo(r.grupoId) || r.grupo)} · ${esc(r.lider)} · ${esc(r.tipo)}</div><div class="chips-rep">${chipEstado(r)}${r.personas.length ? `<span class="chip">${plural(r.personas.length, 'nuevo', 'nuevos')}</span>` : ''}</div></div>
                 <div class="cifra"><b>${r.total}</b><small>asistentes</small></div></button>`;
         };
@@ -446,7 +478,7 @@
             if (pdf) {
                 e.stopPropagation();
                 const r = reportes.find(x => x.id === pdf.dataset.pdf);
-                pdfReporte(r, config, r.numFotos ? await api.obtenerFotos(r.id).catch(() => []) : []);
+                pdfReporte(r, config, r.numFotos ? await api.obtenerFotos(r.id).catch(() => []) : [], reportes);
                 return;
             }
             const tr = e.target.closest('tr[data-id]'); if (tr) verDetalle(tr.dataset.id);
@@ -469,7 +501,27 @@
             b.disabled = false; b.textContent = 'Excel';
         });
         $('#expMensual').addEventListener('click', () => pdfMensual(reportes, config, $('#mesInforme').value, oraciones));
+        const cerrarMenuInf = () => { $('.menu-informes').open = false; };
+        $('#expTrimestre').addEventListener('click', async () => {
+            cerrarMenuInf(); const ym = $('#mesInforme').value;
+            if (desdeCarga && `${ym.slice(0, 4)}-01-01` < desdeCarga) await cargarTodo();
+            pdfTrimestre(reportes, config, ym, personasSeg());
+        });
+        $('#expFinanzas').addEventListener('click', async () => {
+            cerrarMenuInf(); const anio = $('#mesInforme').value.slice(0, 4);
+            if (desdeCarga && `${anio}-01-01` < desdeCarga) await cargarTodo();
+            pdfFinanzas(reportes, config, anio);
+        });
+        $('#expReconocimiento').addEventListener('click', () => {
+            cerrarMenuInf(); const ym = $('#mesInforme').value, mejor = mejorGrupo(reportes, config, ym);
+            if (!mejor) { toast('No hay reportes en ese mes.', 'error'); return; }
+            const dlg = abrirModal({ titulo: 'Reconocimiento del mes', cuerpo: `<form id="fReco" class="rejilla"><p>Según las visitas, las personas alcanzadas y nuevas, las decisiones y la asistencia del equipo, el grupo con mejor trabajo en ${esc(nombreMes(ym, true))} es <b>${esc(mejor.g.nombre)}</b> (${esc(mejor.g.lider)}).</p>
+                <label class="campo"><span>Grupo que recibe el reconocimiento</span><select name="g">${gruposOrdenados(config).map(g => `<option value="${esc(g.id)}"${g.id === mejor.g.id ? ' selected' : ''}>${esc(g.nombre)} · ${esc(g.lider)}</option>`).join('')}</select></label></form>`,
+                acciones: [{ texto: 'Cancelar', onClick: d => d.close() }, { texto: 'Crear diploma', clase: 'btn-pri', submit: true, form: 'fReco' }] });
+            $('#fReco', dlg).addEventListener('submit', e => { e.preventDefault(); pdfReconocimiento(reportes, config, ym, new FormData(e.target).get('g')); dlg.close(); });
+        });
         $('#expAnual').addEventListener('click', async () => {
+            cerrarMenuInf();
             const anio = $('#mesInforme').value.slice(0, 4);
             if (desdeCarga && `${anio}-01-01` < desdeCarga) await cargarTodo();
             pdfAnual(reportes, config, anio, personasSeg());
@@ -487,7 +539,7 @@
                         try { await api.eliminarReporte(r.id, { numFotos: r.numFotos }); d.close(); toast('Reporte eliminado.'); } catch (ex) { toast(mensajeError(ex), 'error'); }
                     } },
                     { texto: 'WhatsApp', clase: 'btn-wa', onClick: () => enviarWhatsApp(r, config.ajustes.whatsapp) },
-                    { texto: 'PDF', clase: 'btn-sec', onClick: () => pdfReporte(r, config, fotos) },
+                    { texto: 'PDF', clase: 'btn-sec', onClick: () => pdfReporte(r, config, fotos, reportes) },
                     { texto: r.revision ? 'Cambiar comentario' : 'Marcar como revisado', clase: 'btn-pri', onClick: d => { d.close(); revisar(r); } }
                 ]
             });
@@ -505,6 +557,162 @@
                 try { await api.revisarReporte(r.id, new FormData(e.target).get('c').trim()); dlg.close(); toast('Reporte marcado como revisado.'); }
                 catch (ex) { toast(mensajeError(ex), 'error'); }
             });
+        }
+
+        // ---------------- ¿A quiénes alcanzamos? (desglose por edad, miembros y visitas)
+        function pintarQuienes(lista, nomMes) {
+            let base = lista.filter(r => r.conDesglose), etiqueta = `en ${nomMes}`;
+            if (!base.length) { base = reportes.filter(r => r.conDesglose).slice(0, 20); etiqueta = 'en los últimos reportes con desglose'; }
+            const X = cifrasDe(base);
+            const partes = [['Hombres', X.hombres, '#2E7D8C'], ['Mujeres', X.mujeres, '#B8476A'], ['Jóvenes', X.jovenes, '#7A5BA6'], ['Niños', X.ninosD, '#E2B33C']];
+            const t = partes.reduce((s, p) => s + p[1], 0);
+            $('#subQuienes').textContent = t ? `${t} asistentes ${etiqueta}, según ${plural(base.length, 'reporte', 'reportes')}.` : 'Aparece cuando los grupos cuenten por separado a hombres, mujeres, jóvenes y niños.';
+            const mv = X.miembros + X.visitantes;
+            $('#quienes').innerHTML = t ? `<div class="apilada">${partes.filter(p => p[1]).map(([n, v, c]) => `<i style="flex:${v};background:${c}" title="${n}: ${v}"></i>`).join('')}</div>
+                <div class="apilada-leyenda">${partes.map(([n, v, c]) => `<div><span style="background:${c}"></span><b>${v}</b><small>${n} · ${Math.round(100 * v / t)}%</small></div>`).join('')}</div>
+                ${mv ? `<div class="miembros-visitas"><div><b>${Math.round(100 * X.miembros / mv)}%</b><small>ya son miembros (${X.miembros})</small></div><div class="mv-barra"><i style="width:${100 * X.miembros / mv}%"></i></div><div><b>${Math.round(100 * X.visitantes / mv)}%</b><small>de visita (${X.visitantes})</small></div></div>` : ''}` : '';
+        }
+        // ---------------- Metas del mes por filial y por grupo
+        function pintarMetas(ym, dia) {
+            const lista = delMes(ym);
+            const filas = [];
+            config.filiales.filter(f => f.activa !== false && (f.metaVisitas || f.metaAsistentes)).forEach(f => {
+                const rs = lista.filter(r => r.filialId === f.id), prom = rs.length ? Math.round(rs.reduce((s, r) => s + r.total, 0) / rs.length) : 0;
+                if (f.metaVisitas) filas.push({ t: `${f.mision} · visitas`, v: rs.length, m: f.metaVisitas, c: f.color });
+                if (f.metaAsistentes) filas.push({ t: `${f.mision} · asistentes por visita`, v: prom, m: f.metaAsistentes, c: f.color });
+            });
+            gruposOrdenados(config).filter(g => g.metaVisitas).forEach(g => filas.push({ t: `${g.nombre} · visitas`, v: lista.filter(r => r.grupoId === g.id).length, m: g.metaVisitas, c: 'var(--pino-2)' }));
+            $('#metas').innerHTML = filas.map(x => { const p = Math.min(100, Math.round(100 * x.v / x.m)); return `<div class="meta-fila${p >= 100 ? ' cumplida' : ''}"><div class="meta-txt"><span>${esc(x.t)}</span><b>${x.v} de ${x.m}</b></div><div class="meta-barra"><i style="width:${p}%;background:${x.c}"></i></div></div>`; }).join('')
+                || '<div class="vacio"><b>Aún no hay metas</b>Edita una filial o un grupo para poner cuántas visitas o asistentes esperan cada mes.</div>';
+        }
+        // ---------------- Mapa de alcance (Leaflet con mapas de OpenStreetMap; se carga solo al pedirlo)
+        let mapa = null, capaMapa = null, mapaVivo = false;
+        function cargarLeaflet() {
+            if (window.L) return Promise.resolve(window.L);
+            return new Promise((res, rej) => {
+                const css = Object.assign(document.createElement('link'), { rel: 'stylesheet', href: 'https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css' });
+                document.head.appendChild(css);
+                const js = Object.assign(document.createElement('script'), { src: 'https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js' });
+                js.onload = () => res(window.L); js.onerror = () => rej(new Error('Sin conexión para cargar el mapa.'));
+                document.head.appendChild(js);
+            });
+        }
+        async function pintarMapa() {
+            const puntos = reportes.filter(r => r.ubicacion && r.fecha >= inicioCarga);
+            $('#mapaInfo').innerHTML = puntos.length ? `${plural(puntos.length, 'visita con ubicación', 'visitas con ubicación')}. ` + config.filiales.map(f => `<span class="punto-color" style="--fc:${esc(f.color)};display:inline-block"></span> ${esc(f.mision)}`).join(' &nbsp; ')
+                : 'Ningún reporte tiene ubicación todavía. Los grupos la guardan en "Hora y lugar" con el botón Usar mi ubicación.';
+            if (!puntos.length) return;
+            const L = await cargarLeaflet();
+            if (!mapa) {
+                mapa = L.map('mapa', { scrollWheelZoom: false });
+                L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 18, attribution: '&copy; OpenStreetMap' }).addTo(mapa);
+            }
+            if (capaMapa) capaMapa.remove();
+            capaMapa = L.layerGroup(puntos.map(r => L.circleMarker([r.ubicacion.lat, r.ubicacion.lng], { radius: 6 + Math.min(10, r.total / 6), color: '#fff', weight: 2, fillColor: colorFilial(config, r.filialId), fillOpacity: .9 })
+                .bindPopup(`<b>${esc(r.mision)}</b><br>${esc(fmtFecha(r.fecha, true))}<br>${esc(nombreGrupo(r.grupoId))} · ${r.total} asistentes${r.lugar ? '<br>' + esc(r.lugar) : ''}`))).addTo(mapa);
+            mapa.fitBounds(L.latLngBounds(puntos.map(r => [r.ubicacion.lat, r.ubicacion.lng])).pad(0.25), { maxZoom: 15 });
+        }
+        $('#btnMapa').addEventListener('click', async e => {
+            mapaVivo = !mapaVivo;
+            $('#mapa').classList.toggle('oculto', !mapaVivo);
+            e.target.textContent = mapaVivo ? 'Ocultar el mapa' : 'Mostrar el mapa';
+            if (mapaVivo) { try { await pintarMapa(); mapa?.invalidateSize(); } catch (ex) { toast(ex.message, 'error'); } }
+        });
+        // ---------------- Calendario de visitas
+        let calYM = hoyISO().slice(0, 7);
+        function pintarCalendario() {
+            const [y, m] = calYM.split('-').map(Number);
+            $('#calMes').textContent = nombreMes(calYM, true).replace(/^./, c => c.toUpperCase());
+            $('#calFiliales').innerHTML = config.filiales.filter(f => f.activa !== false).map(f => `<span class="punto-color" style="--fc:${esc(f.color)};display:inline-block"></span> ${esc(f.mision)}`).join(' &nbsp; ');
+            const primero = new Date(y, m - 1, 1), dias = new Date(y, m, 0).getDate(), inicio = (primero.getDay() + 6) % 7;
+            const hechos = reportes.filter(r => r.fecha.startsWith(calYM));
+            const vistos = new Set();
+            const prog = reportes.filter(r => r.proximaFecha && r.proximaFecha.startsWith(calYM)).filter(r => { const k = r.grupoId + r.filialId + r.proximaFecha; if (vistos.has(k)) return false; vistos.add(k); return true; })
+                .filter(r => !reportes.some(x => x.grupoId === r.grupoId && x.filialId === r.filialId && x.fecha >= r.proximaFecha && x.fecha <= r.proximaFecha.slice(0, 8) + '31' && x.fecha > r.fecha));
+            const hoy = hoyISO();
+            let html = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'].map(d => `<div class="cal-cab">${d}</div>`).join('');
+            for (let i = 0; i < inicio; i++) html += '<div class="cal-dia fuera"></div>';
+            for (let d = 1; d <= dias; d++) {
+                const f = `${calYM}-${String(d).padStart(2, '0')}`;
+                const ev = [...hechos.filter(r => r.fecha === f).map(r => `<button type="button" class="cal-ev hecho" data-id="${esc(r.id)}" style="--fc:${esc(colorFilial(config, r.filialId))}" title="${esc(r.mision)} · ${esc(nombreGrupo(r.grupoId))} · ${r.total} asistentes"><b>${esc(r.mision)}</b><span>${r.total}</span></button>`),
+                    ...prog.filter(r => r.proximaFecha === f).map(r => `<span class="cal-ev prog${f < hoy ? ' vencida' : ''}" style="--fc:${esc(colorFilial(config, r.filialId))}" title="Programada: ${esc(r.mision)} · ${esc(nombreGrupo(r.grupoId))}"><b>${esc(r.mision)}</b><span>${esc(nombreGrupo(r.grupoId).replace('Grupo ', ''))}</span></span>`)];
+                html += `<div class="cal-dia${f === hoy ? ' hoy' : ''}"><span class="num-dia">${d}</span>${ev.join('')}</div>`;
+            }
+            $('#calendario').innerHTML = html;
+            const items = [...hechos.map(r => ({ f: r.fecha, h: `<button type="button" class="cal-item" data-id="${esc(r.id)}"><span class="punto-color" style="--fc:${esc(colorFilial(config, r.filialId))}"></span><b>${Number(r.fecha.slice(8))}</b> ${esc(r.mision)} · ${esc(nombreGrupo(r.grupoId))} · ${r.total} asistentes</button>` })),
+                ...prog.map(r => ({ f: r.proximaFecha, h: `<div class="cal-item prog"><span class="punto-color" style="--fc:${esc(colorFilial(config, r.filialId))}"></span><b>${Number(r.proximaFecha.slice(8))}</b> Programada: ${esc(r.mision)} · ${esc(nombreGrupo(r.grupoId))}${r.actividadProgramada ? ' · ' + esc(r.actividadProgramada) : ''}</div>` }))].sort((a, b) => a.f.localeCompare(b.f));
+            $('#calLista').innerHTML = items.map(x => x.h).join('') || '<div class="vacio"><b>Sin visitas este mes</b>Las visitas aparecen al llegar los reportes o al programar la próxima visita.</div>';
+        }
+        const moverCal = n => { const [y, m] = calYM.split('-').map(Number); const d = new Date(y, m - 1 + n, 1); calYM = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; if (desdeCarga && `${calYM}-01` < desdeCarga) cargarTodo(); pintarCalendario(); };
+        $('#calPrev').addEventListener('click', () => moverCal(-1));
+        $('#calSig').addEventListener('click', () => moverCal(1));
+        $('#calHoy').addEventListener('click', () => { calYM = hoyISO().slice(0, 7); pintarCalendario(); });
+        ['#calendario', '#calLista'].forEach(sel => $(sel).addEventListener('click', e => { const b = e.target.closest('[data-id]'); if (b) verDetalle(b.dataset.id); }));
+        // ---------------- Necesidades de las filiales
+        function itemNecesidad(n, conFilial = true) {
+            return `<article class="seg-item nec-${n.estado} pri-${n.prioridad}">
+                <div class="seg-info"><b>${esc(n.descripcion)}</b><span class="chip${n.prioridad === 'alta' ? ' no' : n.prioridad === 'media' ? ' pend' : ''}">${esc(PRIORIDADES[n.prioridad] || '')}</span>
+                    <p class="muted pequeno">${conFilial ? esc(n.r.mision) + ' · ' : ''}Anotada el ${esc(fmtFecha(n.r.fecha))} por ${esc(nombreGrupo(n.r.grupoId))}</p>
+                    ${n.nota ? `<p class="seg-nota">${esc(n.nota)}<small> — ${esc(n.estPor)}, ${esc(fmtFecha(n.estFecha))}</small></p>` : ''}</div>
+                <div class="seg-acc"><div class="pasos-seg" role="group" aria-label="Estado">${Object.entries(ESTADOS_NECESIDAD).map(([k, t]) => `<button type="button" data-nec="${esc(n.r.id)}" data-clave="${esc(n.clave)}" data-est="${k}" aria-pressed="${n.estado === k}">${t}</button>`).join('')}</div>
+                    <div class="seg-botones"><button type="button" class="btn btn-sec btn-chico" data-nota-nec="${esc(n.r.id)}" data-clave="${esc(n.clave)}">${n.nota ? 'Cambiar nota' : 'Agregar nota'}</button></div></div></article>`;
+        }
+        function pintarNecesidades() {
+            const est = $('#nEstado').value;
+            const lista = necesidadesDe(reportes).filter(n => !est || (est === 'abiertas' ? n.estado !== 'resuelta' : n.estado === est));
+            $('#listaNecesidades').innerHTML = lista.map(n => itemNecesidad(n)).join('') || '<div class="vacio"><b>No hay necesidades aquí</b>Los grupos las anotan en el reporte, en "Necesidades de la filial".</div>';
+        }
+        $('#nEstado').addEventListener('change', pintarNecesidades);
+        async function guardarNec(id, clave, cambios) {
+            const r = reportes.find(x => x.id === id), actual = r?.necesidadesEstado?.[clave] || {};
+            try { await api.guardarNecesidad(id, clave, { estado: 'pendiente', nota: '', ...actual, ...cambios, fecha: hoyISO(), por: perfil.nombre }); }
+            catch (ex) { toast(mensajeError(ex), 'error'); }
+        }
+        document.addEventListener('click', e => {
+            const b = e.target.closest('[data-nec]');
+            if (b) { guardarNec(b.dataset.nec, b.dataset.clave, { estado: b.dataset.est }).then(() => { toast(`Necesidad: ${ESTADOS_NECESIDAD[b.dataset.est].toLowerCase()}.`); refrescarFicha(); }); return; }
+            const nb = e.target.closest('[data-nota-nec]'); if (!nb) return;
+            const n = necesidadesDe(reportes).find(x => x.r.id === nb.dataset.notaNec && x.clave === nb.dataset.clave);
+            const dlg = abrirModal({ titulo: 'Nota sobre la necesidad', cuerpo: `<p class="muted">${esc(n.descripcion)} · ${esc(n.r.mision)}</p><form id="fNotaNec"><label class="campo"><span>Qué se hizo o qué falta</span><textarea name="n" rows="4" maxlength="400" placeholder="Ej: Se compraron 20 sillas; faltan 10.">${esc(n.nota)}</textarea></label></form>`,
+                acciones: [{ texto: 'Cancelar', onClick: d => d.close() }, { texto: 'Guardar nota', clase: 'btn-pri', submit: true, form: 'fNotaNec' }] });
+            $('#fNotaNec', dlg).addEventListener('submit', async ev => { ev.preventDefault(); await guardarNec(n.r.id, n.clave, { nota: new FormData(ev.target).get('n').trim() }); dlg.close(); toast('Nota guardada.'); refrescarFicha(); });
+        });
+        // ---------------- Ficha de una filial
+        let fichaAbierta = null;
+        function htmlFicha(f) {
+            const lista = reportes.filter(r => r.filialId === f.id), hoy = hoyISO();
+            const anio = lista.filter(r => r.fecha >= inicioCarga), A = cifrasDe(anio);
+            const meses = ultimosMeses(12), porMes = meses.map(m => lista.filter(r => r.fecha.startsWith(m)).reduce((s, r) => s + r.total, 0)), max = Math.max(1, ...porMes);
+            const seg = personasSeg().filter(x => x.r.filialId === f.id), nec = necesidadesDe(lista);
+            const prox = lista.filter(r => r.proximaFecha >= hoy).sort((a, b) => a.proximaFecha.localeCompare(b.proximaFecha))[0];
+            const mes = delMes(hoy.slice(0, 7)).filter(r => r.filialId === f.id);
+            const metaV = f.metaVisitas ? `<div class="meta-fila"><div class="meta-txt"><span>Visitas este mes</span><b>${mes.length} de ${f.metaVisitas}</b></div><div class="meta-barra"><i style="width:${Math.min(100, 100 * mes.length / f.metaVisitas)}%;background:${esc(f.color)}"></i></div></div>` : '';
+            const prom = mes.length ? Math.round(mes.reduce((s, r) => s + r.total, 0) / mes.length) : 0;
+            const metaA = f.metaAsistentes ? `<div class="meta-fila"><div class="meta-txt"><span>Asistentes por visita este mes</span><b>${prom} de ${f.metaAsistentes}</b></div><div class="meta-barra"><i style="width:${Math.min(100, 100 * prom / f.metaAsistentes)}%;background:${esc(f.color)}"></i></div></div>` : '';
+            return `<div class="ficha-filial" style="--fc:${esc(f.color)}">
+                <div class="ficha-cab"><img src="${esc(f.logo || 'logo/Central.png')}" alt=""><div><h2>${esc(f.mision)}</h2><p>${f.pastor ? 'Pastor encargado: ' + esc(f.pastor) : 'Sin pastor encargado'}${prox ? ` · Próxima visita: <b>${esc(fmtFecha(prox.proximaFecha, true))}</b>` : ''}</p></div></div>
+                <div class="historia-cifras"><div class="principal"><b>${A.n}</b><span>visitas en 12 meses</span><small>${A.total} personas alcanzadas</small></div><div><b>${A.n ? Math.round(A.total / A.n) : 0}</b><span>asistentes por visita</span></div><div><b>${A.nuevos}</b><span>personas nuevas</span></div><div><b>${A.decisiones}</b><span>decisiones</span></div></div>
+                ${metaV || metaA ? `<h4>Metas</h4>${metaV}${metaA}` : ''}
+                <h4>Asistentes por mes</h4>
+                <div class="mini-barras">${porMes.map((v, i) => `<div title="${esc(nombreMes(meses[i], true))}: ${v}"><i style="height:${Math.round(100 * v / max)}%"></i><b>${v || ''}</b><small>${esc(nombreMes(meses[i]).slice(0, 3))}</small></div>`).join('')}</div>
+                <h4>Necesidades (${nec.filter(n => n.estado !== 'resuelta').length} pendientes)</h4>
+                <div class="lista-seg">${nec.map(n => itemNecesidad(n, false)).join('') || '<p class="muted pequeno">No hay necesidades anotadas.</p>'}</div>
+                <h4>Personas nuevas (${seg.length})</h4>
+                <div class="resumen-eq">${Object.entries(ESTADOS_SEGUIMIENTO).map(([k, t]) => `<span class="chip">${seg.filter(x => x.estado === k).length} · ${t}</span>`).join('')}</div>
+                <h4>Últimas visitas</h4><div class="lista-rep">${lista.slice(0, 5).map(tarjetaRep).join('') || '<p class="muted pequeno">Sin visitas.</p>'}</div>
+            </div>`;
+        }
+        function verFicha(id) {
+            const f = config.filiales.find(x => x.id === id); if (!f) return;
+            const dlg = abrirModal({ titulo: `Ficha de ${f.mision}`, cuerpo: htmlFicha(f), ancho: 'ancho',
+                acciones: [{ texto: 'Descargar ficha en PDF', clase: 'btn-sec', onClick: () => pdfFicha(reportes, config, id, personasSeg()) }, { texto: 'Cerrar', clase: 'btn-pri', onClick: d => d.close() }] });
+            fichaAbierta = { dlg, id };
+            dlg.addEventListener('click', e => { const b = e.target.closest('.rep'); if (b) verDetalle(b.dataset.id); });
+            dlg.addEventListener('close', () => { fichaAbierta = null; });
+        }
+        function refrescarFicha() {
+            if (!fichaAbierta) return;
+            setTimeout(() => { const f = config.filiales.find(x => x.id === fichaAbierta?.id); const c = fichaAbierta && $('.modal-cuerpo', fichaAbierta.dlg); if (f && c) c.innerHTML = htmlFicha(f); }, 150);
         }
 
         // ---------------- Seguimiento de personas nuevas
@@ -638,6 +846,7 @@
                     <div class="rejilla c2"><label class="campo"><span>Nombre del grupo</span><input name="nombre" required maxlength="60" value="${esc(g.nombre)}"></label>
                     <label class="campo"><span>Emoji</span><input name="emoji" maxlength="8" value="${esc(g.emoji || '')}"></label></div>
                     <label class="campo"><span>Encargado del grupo</span><input name="lider" required maxlength="80" value="${esc(g.lider)}"></label>
+                    <label class="campo"><span>Meta: visitas al mes</span><input name="metaVisitas" type="number" min="0" max="31" inputmode="numeric" value="${g.metaVisitas || ''}" placeholder="Ej: 2"><small>Cuántas visitas se espera que haga el grupo cada mes. Aparece en el Resumen.</small></label>
                     <label class="campo"><span>Origen del grupo</span><input name="origen" maxlength="60" value="${esc(g.origen || 'Iglesia Central')}"><small>La iglesia de donde sale el grupo a visitar las filiales.</small></label>
                     <label class="campo"><span>Integrantes</span><textarea name="aux" rows="9" placeholder="Un nombre por línea">${esc(g.auxiliares.map(a => a.nombre).join('\n'))}</textarea><small>Un nombre por línea. Los reportes ya guardados no cambian.</small></label>
                     <p class="error" id="eGrupo"></p></form>`,
@@ -656,7 +865,7 @@
                 const f = new FormData(e.target);
                 if (!f.get('nombre').trim() || !f.get('lider').trim()) { $('#eGrupo', dlg).textContent = 'Escribe el nombre del grupo y su encargado.'; return; }
                 const nuevoId = id || (f.get('nombre').toLowerCase().normalize('NFD').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'grupo') + '-' + Date.now().toString(36).slice(-4);
-                config.grupos[nuevoId] = { ...g, nombre: f.get('nombre').trim(), emoji: f.get('emoji').trim(), lider: f.get('lider').trim(), origen: f.get('origen').trim() || 'Iglesia Central',
+                config.grupos[nuevoId] = { ...g, nombre: f.get('nombre').trim(), emoji: f.get('emoji').trim(), lider: f.get('lider').trim(), origen: f.get('origen').trim() || 'Iglesia Central', metaVisitas: Math.max(0, parseInt(f.get('metaVisitas')) || 0),
                     auxiliares: f.get('aux').split('\n').map(s => s.trim()).filter(Boolean).map(nombre => ({ nombre })) };
                 if (await guardarConfig(id ? 'Grupo actualizado.' : 'Grupo creado. Ahora crea su usuario en la pestaña Usuarios.')) dlg.close();
             });
@@ -665,13 +874,14 @@
         // ---------------- Filiales
         const LOGOS = ['logo/Central.png', 'logo/El Sauce.png', 'logo/El Pital.png', 'logo/La Tekera.png'];
         function pintarFiliales() {
-            $('#listaFiliales').innerHTML = config.filiales.map((f, i) => `<div class="tarjeta${f.activa === false ? ' inactiva' : ''}">
+            $('#listaFiliales').innerHTML = config.filiales.map((f, i) => `<div class="tarjeta tarjeta-filial${f.activa === false ? ' inactiva' : ''}" style="--fc:${esc(f.color)}">
                 <div class="cab"><img src="${esc(f.logo || 'logo/Central.png')}" alt=""><div><h3>${esc(f.emoji || '')} ${esc(f.mision)}</h3><p>${f.pastor ? 'Pastor encargado: ' + esc(f.pastor) : 'Sin pastor encargado'}</p></div></div>
                 <p class="nombres">${esc(f.descripcion || '')}</p>
                 <p class="pequeno muted">${f.activa === false ? 'Oculta para nuevos reportes · ' : ''}${reportes.filter(r => r.filialId === f.id).length} visitas · ${f.firma ? 'Firma del pastor guardada ✓' : 'Sin firma del pastor'}</p>
-                <div class="pie"><button class="btn btn-sec btn-chico" data-editar-filial="${i}">Editar</button></div></div>`).join('');
+                ${(() => { const p = necesidadesDe(reportes.filter(r => r.filialId === f.id)).filter(n => n.estado !== 'resuelta').length; const m = [f.metaVisitas && `${f.metaVisitas} visitas al mes`, f.metaAsistentes && `${f.metaAsistentes} asistentes por visita`].filter(Boolean); return `<p class="pequeno">${p ? `<span class="chip pend">${plural(p, 'necesidad pendiente', 'necesidades pendientes')}</span> ` : ''}${m.length ? 'Meta: ' + esc(m.join(' y ')) : '<span class="muted">Sin metas</span>'}</p>`; })()}
+                <div class="pie"><button class="btn btn-pri btn-chico" data-ficha="${esc(f.id)}">Ver ficha</button><button class="btn btn-sec btn-chico" data-editar-filial="${i}">Editar</button></div></div>`).join('');
         }
-        $('#listaFiliales').addEventListener('click', e => { const b = e.target.closest('[data-editar-filial]'); if (b) editarFilial(Number(b.dataset.editarFilial)); });
+        $('#listaFiliales').addEventListener('click', e => { const b = e.target.closest('[data-editar-filial]'); if (b) editarFilial(Number(b.dataset.editarFilial)); const fi = e.target.closest('[data-ficha]'); if (fi) verFicha(fi.dataset.ficha); });
         $('#nuevaFilial').addEventListener('click', () => editarFilial(-1));
         function editarFilial(i) {
             const f = config.filiales[i] || { mision: '', emoji: '📍', logo: 'logo/Central.png', pastor: '', descripcion: '', activa: true };
@@ -687,6 +897,9 @@
                     <div class="rejilla c2"><label class="campo"><span>Logo</span><select name="logo">${[...new Set([...LOGOS, f.logo])].map(l => `<option value="${esc(l)}"${l === f.logo ? ' selected' : ''}>${esc(l.replace('logo/', '').replace('.png', ''))}</option>`).join('')}</select></label>
                     <label class="campo"><span>Emoji</span><input name="emoji" maxlength="8" value="${esc(f.emoji || '')}"></label></div>
                     <label class="campo"><span>Descripción</span><textarea name="descripcion" rows="3" maxlength="240">${esc(f.descripcion)}</textarea></label>
+                    <div class="campo"><span>Color de la filial</span><div class="colores">${[...new Set([...COLORES_FILIAL, f.color || COLORES_FILIAL[0]])].map(c => `<label><input type="radio" name="color" value="${c}"${c === (f.color || COLORES_FILIAL[config.filiales.length % COLORES_FILIAL.length]) ? ' checked' : ''}><span style="background:${c}" aria-label="${c}"></span></label>`).join('')}</div><small>Se usa en las gráficas, el calendario, el mapa y la banda del informe.</small></div>
+                    <div class="rejilla c2"><label class="campo"><span>Meta: visitas al mes</span><input name="metaVisitas" type="number" min="0" max="31" inputmode="numeric" value="${f.metaVisitas || ''}" placeholder="Ej: 2"></label>
+                    <label class="campo"><span>Meta: asistentes por visita</span><input name="metaAsistentes" type="number" min="0" inputmode="numeric" value="${f.metaAsistentes || ''}" placeholder="Ej: 35"></label></div>
                     <label style="display:flex;gap:10px;align-items:center;font-weight:700"><input type="checkbox" name="activa"${f.activa !== false ? ' checked' : ''} style="width:22px;height:22px"> Disponible para nuevos reportes</label>
                     <p class="error" id="eFil"></p></form>`,
                 acciones: [{ texto: 'Cancelar', onClick: d => d.close() }, { texto: 'Guardar', clase: 'btn-pri', submit: true, form: 'fFil' }]
@@ -709,7 +922,8 @@
                 const d = new FormData(e.target);
                 const nombre = d.get('mision').trim();
                 if (!nombre) { $('#eFil', dlg).textContent = 'Escribe el nombre de la filial.'; return; }
-                const datos = { ...f, mision: nombre, pastor: d.get('pastor').trim(), logo: d.get('logo'), emoji: d.get('emoji').trim(), descripcion: d.get('descripcion').trim(), activa: d.get('activa') === 'on', firma };
+                const datos = { ...f, mision: nombre, pastor: d.get('pastor').trim(), logo: d.get('logo'), emoji: d.get('emoji').trim(), descripcion: d.get('descripcion').trim(), activa: d.get('activa') === 'on', firma,
+                    color: d.get('color') || f.color, metaVisitas: Math.max(0, parseInt(d.get('metaVisitas')) || 0), metaAsistentes: Math.max(0, parseInt(d.get('metaAsistentes')) || 0) };
                 if (i >= 0) config.filiales[i] = datos;
                 else config.filiales.push({ ...datos, id: nombre.toLowerCase().normalize('NFD').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') + '-' + Date.now().toString(36).slice(-4) });
                 if (await guardarConfig(i >= 0 ? 'Filial actualizada.' : 'Filial agregada.')) dlg.close();

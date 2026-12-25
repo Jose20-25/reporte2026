@@ -33,14 +33,15 @@ export const CONFIG_INICIAL = {
 
 export function normalizarConfig(c) {
     const base = JSON.parse(JSON.stringify(CONFIG_INICIAL));
-    if (!c || typeof c !== 'object') return base;
+    if (!c || typeof c !== 'object') c = JSON.parse(JSON.stringify(base));
     const grupos = c.grupos && Object.keys(c.grupos).length ? c.grupos : base.grupos;
     Object.values(grupos).forEach(g => {
         g.origen = g.origen || 'Iglesia Central';
+        g.metaVisitas = Number(g.metaVisitas) || 0;
         g.auxiliares = (Array.isArray(g.auxiliares) ? g.auxiliares : []).map(a => typeof a === 'string' ? { nombre: a } : { nombre: a.nombre || '' }).filter(a => a.nombre);
     });
     const filiales = (Array.isArray(c.filiales) && c.filiales.length ? c.filiales : base.filiales)
-        .map(f => ({ pastor: '', descripcion: '', activa: true, firma: '', ...f }));
+        .map((f, i) => ({ pastor: '', descripcion: '', activa: true, firma: '', ...f, color: f.color || COLORES_FILIAL[i % COLORES_FILIAL.length], metaVisitas: Number(f.metaVisitas) || 0, metaAsistentes: Number(f.metaAsistentes) || 0 }));
     const fi = c.firmas || {};
     const firmas = { grupos: { ...(fi.grupos || {}) }, pastorEncargado: { nombre: '', img: '', ...(fi.pastorEncargado || {}) }, pastorGeneral: { nombre: '', img: '', ...(fi.pastorGeneral || {}) } };
     return { version: 2, ajustes: { ...base.ajustes, ...(c.ajustes || {}) }, avisos: { canal: '', ...(c.avisos || {}) }, firmas, grupos, filiales };
@@ -51,6 +52,15 @@ export const gruposOrdenados = config => Object.entries(config.grupos)
     .sort((a, b) => a.nombre.localeCompare(b.nombre, 'es', { numeric: true }));
 
 // Completa los reportes antiguos (sin grupoId/filialId) y unifica tipos de datos.
+export const COLORES_FILIAL = ['#2E7D8C', '#C0702E', '#7A5BA6', '#B8476A', '#4F7A2A', '#3B5BA8'];
+export const colorFilial = (config, id) => config.filiales.find(f => f.id === id)?.color || '#56675E';
+export const EDADES = { nino: 'Niño', joven: 'Joven', adulto: 'Adulto', mayor: 'Adulto mayor' };
+export const PRIORIDADES = { alta: 'Urgente', media: 'Importante', baja: 'Puede esperar' };
+export const ESTADOS_NECESIDAD = { pendiente: 'Pendiente', proceso: 'En proceso', resuelta: 'Resuelta' };
+export const DIFICULTADES = ['Lluvia o mal clima', 'Poca convocatoria', 'Transporte', 'Falta de equipo de sonido', 'Problemas en la comunidad'];
+const num = v => Math.max(0, Number(v) || 0);
+export const claveNecesidad = (n, i) => `${i}-${String(n.descripcion || '').toLowerCase().normalize('NFD').replace(/[^a-z0-9]+/g, '').slice(0, 30)}`;
+
 export function normalizarReporte(r, config) {
     const out = { ...r };
     if (!out.grupoId) {
@@ -67,9 +77,22 @@ export function normalizarReporte(r, config) {
     out.numFotos = r.numFotos || 0;
     const ce = r.creadoEn;
     out.creadoEnMs = ce && typeof ce.toMillis === 'function' ? ce.toMillis() : (typeof ce === 'number' ? ce : null);
-    out.adultos = parseInt(r.adultos) || 0;
     out.ninos = parseInt(r.ninos) || 0;
+    out.hombres = num(r.hombres); out.mujeres = num(r.mujeres); out.jovenes = num(r.jovenes);
+    out.conDesglose = out.hombres + out.mujeres + out.jovenes > 0;
+    out.adultos = out.conDesglose ? out.hombres + out.mujeres + out.jovenes : parseInt(r.adultos) || 0;
     out.total = parseInt(r.total) || out.adultos + out.ninos;
+    out.miembros = r.miembros === '' || r.miembros == null ? null : Math.min(out.total, num(r.miembros));
+    out.visitantes = out.miembros === null ? null : out.total - out.miembros;
+    out.gastos = { transporte: num(r.gastos?.transporte), alimentacion: num(r.gastos?.alimentacion), materiales: num(r.gastos?.materiales) };
+    out.gastoTotal = Math.round((out.gastos.transporte + out.gastos.alimentacion + out.gastos.materiales) * 100) / 100;
+    out.material = { tratados: num(r.material?.tratados), biblias: num(r.material?.biblias), folletos: num(r.material?.folletos) };
+    out.eventos = { bautismos: num(r.eventos?.bautismos), presentaciones: num(r.eventos?.presentaciones), santaCena: !!r.eventos?.santaCena, otro: r.eventos?.otro || '' };
+    out.necesidades = Array.isArray(r.necesidades) ? r.necesidades.filter(n => n && n.descripcion) : [];
+    out.dificultades = Array.isArray(r.dificultades) ? r.dificultades : [];
+    out.calificacion = Math.min(5, num(r.calificacion));
+    out.ubicacion = r.ubicacion && isFinite(r.ubicacion.lat) && isFinite(r.ubicacion.lng) ? r.ubicacion : null;
+    ['horaInicio', 'horaFin', 'lugar', 'testimonio'].forEach(k => { out[k] = r[k] || ''; });
     if (!Array.isArray(out.equipo)) {
         out.equipo = Object.entries(r.asistencia || {}).map(([nombre, estado]) => ({
             nombre: nombre.replace(/ \(Líder\)$/, ''), rol: / \(Líder\)$/.test(nombre) ? 'lider' : 'auxiliar', estado
@@ -214,6 +237,7 @@ async function crearBackendFirebase() {
         },
         actualizarReporte: (id, data) => fs.updateDoc(d('reportes', id), data),
         guardarSeguimiento: (id, clave, valor) => fs.updateDoc(d('reportes', id), { ['seguimiento.' + clave]: valor }),
+        guardarNecesidad: (id, clave, valor) => fs.updateDoc(d('reportes', id), { ['necesidadesEstado.' + clave]: valor }),
         async respaldo() {
             const leer = async nombre => (await fs.getDocs(fs.collection(db, nombre))).docs.map(x => ({ id: x.id, ...x.data() }));
             const [reportes, oracion, cfg] = await Promise.all([leer('reportes'), leer('oracion'), fs.getDoc(d('configuracion', 'grupos'))]);
@@ -323,6 +347,8 @@ function crearBackendDemo() {
         const predicadores = ['Pastor Denis Mayora', 'Pastor Cesar Cuchillas', 'Hno. Ezequiel Ayala', 'Hna. Damaris de Nolasco'];
         const citas = [['La fe que mueve montañas', 'Mateo 17:20'], ['El buen pastor', 'Juan 10:11'], ['Venid a mí', 'Mateo 11:28'], ['La gran comisión', 'Mateo 28:19-20']];
         const tipos = ['Culto Regular', 'Evangelismo', 'Visitación', 'Estudio Bíblico'];
+        st.config.filiales.forEach((f, i) => { f.metaVisitas = 2; f.metaAsistentes = [30, 25, 28][i] || 25; });
+        Object.values(st.config.grupos).forEach(g => { g.metaVisitas = 2; });
         let n = 0;
         ['sauce', 'pital', 'tekera'].forEach((gid, gi) => {
             const g = st.config.grupos[gid];
@@ -330,14 +356,24 @@ function crearBackendDemo() {
                 const f = st.config.filiales[(gi + m) % 3];
                 const ahora = new Date(); const fd = new Date(ahora.getFullYear(), ahora.getMonth() - 6 + m, 2 + gi * 6); const fecha = fd.toISOString().slice(0, 10);
                 const equipo = [{ nombre: g.lider, rol: 'lider', estado: 'asistio' }, ...g.auxiliares.map((a, i) => ({ nombre: a.nombre, rol: 'auxiliar', estado: (i + m) % 5 === 0 ? 'falta' : (i + m) % 7 === 0 ? 'permiso' : 'asistio' }))];
-                const adultos = 14 + ((gi * 7 + m * 3) % 12), ninos = 6 + ((gi + m * 2) % 8);
-                const personas = Array.from({ length: (gi + m) % 4 }, (_, k) => ({ nombre: nombresN[(gi * 3 + m + k) % 8], telefono: k % 2 ? '' : '7' + String(1000000 + (gi * 97 + m * 31 + k * 7) * 1373 % 8999999).slice(0, 7), tipo: tiposP[(gi + m + k) % 6] }));
+                const hombres = 5 + ((gi * 3 + m * 2) % 6), mujeres = 7 + ((gi * 5 + m) % 6), jovenes = 2 + ((gi + m * 3) % 5), ninos = 6 + ((gi + m * 2) % 8);
+                const adultos = hombres + mujeres + jovenes;
+                const edades = ['adulto', 'joven', 'adulto', 'mayor', 'nino'], sectores = ['Caserío Los Pinos', 'Barrio El Centro', 'Cantón La Loma', 'Colonia San José'];
+                const personas = Array.from({ length: (gi + m) % 4 }, (_, k) => ({ nombre: nombresN[(gi * 3 + m + k) % 8], telefono: k % 2 ? '' : '7' + String(1000000 + (gi * 97 + m * 31 + k * 7) * 1373 % 8999999).slice(0, 7), tipo: tiposP[(gi + m + k) % 6], edad: edades[(gi + m + k) % 5], sexo: (gi + k) % 2 ? 'M' : 'H', sector: sectores[(m + k) % 4], invitadoPor: k % 2 ? '' : g.auxiliares[(m + k) % g.auxiliares.length].nombre }));
+                const fi = st.config.filiales.indexOf(f);
+                const extra = { hombres, mujeres, jovenes, miembros: Math.round((adultos + ninos) * (0.55 + ((gi + m) % 3) * 0.1)), horaInicio: '15:00', horaFin: m % 2 ? '17:30' : '17:00', lugar: ['Casa de la familia Hernández', 'Ermita de la comunidad', 'Patio de la hermana Rosa'][(gi + m) % 3],
+                    ubicacion: { lat: Math.round((13.74 + fi * 0.06 + ((m * 7 + gi) % 5) * 0.004) * 1e5) / 1e5, lng: Math.round((-89.24 + fi * 0.08 + ((m * 3 + gi) % 5) * 0.005) * 1e5) / 1e5 },
+                    gastos: { transporte: 15 + ((gi + m) % 4) * 5, alimentacion: (m % 3) * 6, materiales: m % 2 ? 4.5 : 0 }, material: { tratados: 20 + ((gi + m) % 3) * 10, biblias: (m % 3 === 0) ? 2 : 0, folletos: 10 },
+                    eventos: { bautismos: m === 4 && gi === 1 ? 3 : 0, presentaciones: m === 2 ? 1 : 0, santaCena: m === 5, otro: '' },
+                    necesidades: m >= 3 ? [[{ descripcion: 'Sillas plásticas para los asistentes', prioridad: 'media' }], [{ descripcion: 'Equipo de sonido (bocina y micrófono)', prioridad: 'alta' }], [{ descripcion: 'Láminas para reparar el techo de la ermita', prioridad: 'alta' }]][fi] : [],
+                    calificacion: 3 + ((gi + m) % 3), dificultades: m % 3 === 1 ? ['Lluvia o mal clima'] : m % 4 === 2 ? ['Transporte'] : [],
+                    testimonio: m % 2 === 0 ? 'Una hermana testificó que su hijo fue sanado después de la oración de la visita anterior.' : '' };
                 const oracion = m % 2 ? [{ nombre: 'Hno. Julio ' + f.mision, necesidad: 'Recuperación de una operación' }] : [];
                 const pf = new Date(fd); pf.setDate(pf.getDate() + 30);
                 const [tema, cita] = citas[(gi + m) % 4];
                 const rid = 'r' + (n + 1);
                 oracion.forEach((o, k) => { st.oracion[rid + 'o' + k] = { ...o, grupoId: gid, filialId: f.id, mision: f.mision, reporteId: rid, estado: m < 2 ? 'respondida' : m < 4 ? 'visitado' : 'activa', creada: fd.toISOString(), creadaPorNombre: g.lider }; });
-                st.reportes['r' + (++n)] = { personas, oracion, ofrenda: Math.round((18 + (gi * 5 + m * 7) % 25) * 100 + (m * 25)) / 100, predicador: predicadores[(gi + m) % 4], tema, cita, proximaFecha: pf.toISOString().slice(0, 10), numFotos: 0, creadoEn: fd.getTime(), revision: m < 4 ? { estado: 'revisado', comentario: m === 3 ? 'Excelente trabajo, sigan adelante.' : '', fecha: fd.toISOString(), por: 'Administrador' } : undefined, fecha, tipo: tipos[(m + gi) % 4], adultos, ninos, total: adultos + ninos, observaciones: 'Se compartió la Palabra y hubo buena participación de las familias.', actividadRealizada: 'Culto y oración por las familias de la comunidad.', actividadProgramada: 'Visita casa por casa el próximo mes.', visitasRealizadas: 'Familia López (oración), hermana Rosa (seguimiento).', hermanosEnfermos: m % 2 ? 'Hermano Julio, recuperándose de una operación.' : '', equipo, grupo: g.nombre, grupoId: gid, mision: f.mision, filialId: f.id, pastorFilial: f.pastor, lider: g.lider, creadoPor: 'u' + (gi + 1), creadoPorNombre: g.lider, fechaCreacion: fd.toISOString() };
+                st.reportes['r' + (++n)] = { personas, oracion, ofrenda: Math.round((18 + (gi * 5 + m * 7) % 25) * 100 + (m * 25)) / 100, predicador: predicadores[(gi + m) % 4], tema, cita, proximaFecha: pf.toISOString().slice(0, 10), numFotos: 0, creadoEn: fd.getTime(), revision: m < 4 ? { estado: 'revisado', comentario: m === 3 ? 'Excelente trabajo, sigan adelante.' : '', fecha: fd.toISOString(), por: 'Administrador' } : undefined, fecha, tipo: tipos[(m + gi) % 4], adultos, ninos, total: adultos + ninos, observaciones: 'Se compartió la Palabra y hubo buena participación de las familias.', actividadRealizada: 'Culto y oración por las familias de la comunidad.', actividadProgramada: 'Visita casa por casa el próximo mes.', visitasRealizadas: 'Familia López (oración), hermana Rosa (seguimiento).', hermanosEnfermos: m % 2 ? 'Hermano Julio, recuperándose de una operación.' : '', ...extra, equipo, grupo: g.nombre, grupoId: gid, mision: f.mision, filialId: f.id, pastorFilial: f.pastor, lider: g.lider, creadoPor: 'u' + (gi + 1), creadoPorNombre: g.lider, fechaCreacion: fd.toISOString() };
             }
         });
     }
@@ -387,6 +423,7 @@ function crearBackendDemo() {
         async eliminarReporte(id) { delete st.reportes[id]; delete st.fotos[id]; guardar(); },
         async actualizarReporte(id, data) { Object.assign(st.reportes[id], data); guardar(); },
         async guardarSeguimiento(id, clave, valor) { (st.reportes[id].seguimiento ||= {})[clave] = valor; guardar(); },
+        async guardarNecesidad(id, clave, valor) { (st.reportes[id].necesidadesEstado ||= {})[clave] = valor; guardar(); },
         async respaldo() { return { config: st.config, reportes: Object.entries(st.reportes).map(([id, r]) => ({ id, ...r })), oracion: Object.entries(st.oracion).map(([id, o]) => ({ id, ...o })) }; },
         async revisarReporte(id, comentario) { st.reportes[id].revision = { estado: 'revisado', comentario: comentario || '', fecha: new Date().toISOString(), por: perfil.nombre }; guardar(); },
         escucharOracion({ grupoId } = {}, cb) {
@@ -506,13 +543,13 @@ export function abrirModal({ titulo, cuerpo, acciones = [], ancho = '' }) {
     return dlg;
 }
 
-export function confirmar(titulo, texto, { boton = 'Confirmar', peligro = false } = {}) {
+export function confirmar(titulo, texto, { boton = 'Confirmar', peligro = false, cancelar = 'Cancelar' } = {}) {
     return new Promise(res => {
         let ok = false;
         const dlg = abrirModal({
-            titulo, cuerpo: `<p>${esc(texto)}</p>`,
+            titulo, cuerpo: `<p style="white-space:pre-line">${esc(texto)}</p>`,
             acciones: [
-                { texto: 'Cancelar', onClick: d => d.close() },
+                { texto: cancelar, onClick: d => d.close() },
                 { texto: boton, clase: peligro ? 'btn-peligro' : 'btn-pri', onClick: d => { ok = true; d.close(); } }
             ]
         });
@@ -520,7 +557,28 @@ export function confirmar(titulo, texto, { boton = 'Confirmar', peligro = false 
     });
 }
 
+// ---------------------------------------------------------------- Tema claro u oscuro
+const leerTema = () => { try { return localStorage.getItem('tema') || 'auto'; } catch { return 'auto'; } };
+const oscuroDelSistema = matchMedia('(prefers-color-scheme: dark)');
+export function aplicarTema() {
+    const t = leerTema();
+    document.documentElement.dataset.tema = t === 'auto' ? (oscuroDelSistema.matches ? 'oscuro' : 'claro') : t;
+    document.querySelectorAll('.btn-tema').forEach(b => { const o = document.documentElement.dataset.tema === 'oscuro'; b.setAttribute('aria-label', o ? 'Usar tema claro' : 'Usar tema oscuro'); b.title = b.getAttribute('aria-label'); b.innerHTML = o ? icono('sol') : icono('luna'); });
+}
+oscuroDelSistema.addEventListener?.('change', aplicarTema);
+function botonTema() {
+    const barra = document.querySelector('.barra-sup');
+    if (!barra || barra.querySelector('.btn-tema')) return;
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'btn-tema';
+    b.addEventListener('click', () => { const nuevo = document.documentElement.dataset.tema === 'oscuro' ? 'claro' : 'oscuro'; try { localStorage.setItem('tema', nuevo); } catch {} aplicarTema(); });
+    const ultimo = barra.querySelector('.btn:last-of-type');
+    barra.insertBefore(b, ultimo ? (barra.querySelector('#volverAdmin') || ultimo) : null);
+    aplicarTema();
+}
+
 export function marcarConexion() {
+    botonTema();
     const pintar = () => document.body.classList.toggle('sin-conexion', !navigator.onLine);
     addEventListener('online', () => { pintar(); toast('Conexión recuperada. Enviando reportes pendientes…'); });
     addEventListener('offline', () => { pintar(); toast('Sin conexión. Puedes seguir trabajando; se enviará al volver la señal.', 'aviso'); });
@@ -561,7 +619,7 @@ export function reducirImagen(archivo, max = 1100, calidad = 0.62) {
 export const puedeEditar = (r, perfil) => perfil.rol === 'administrador'
     || (r.creadoPor === perfil.uid && !r.revision && r.creadoEnMs && Date.now() - r.creadoEnMs < 24 * 3600 * 1000);
 
-export const fmtDinero = n => '$' + (Number(n) || 0).toFixed(2);
+export const fmtDinero = n => { const v = Math.round((Number(n) || 0) * 100) / 100; return (v < 0 ? '-$' : '$') + Math.abs(v).toFixed(2); };
 
 // ---------------------------------------------------------------- Seguimiento de personas nuevas
 export const ESTADOS_SEGUIMIENTO = {
@@ -585,6 +643,9 @@ const TRAZOS = {
     filiales: '<path d="M12 21s-6.5-6-6.5-11a6.5 6.5 0 0 1 13 0c0 5-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/>',
     usuarios: '<circle cx="8.5" cy="14.5" r="4"/><path d="M11.5 11.5L20 3M17 6l2.5 2.5M15 8l1.8 1.8"/>',
     ajustes: '<circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/>',
+    luna: '<path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a6.8 6.8 0 0 0 10.5 10.5z"/>',
+    sol: '<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/>',
+    calendario: '<rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 9.5h17M8 3v4M16 3v4"/><path d="M8 13.5h2M14 13.5h2M8 17h2"/>',
     mas: '<circle cx="5.5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="18.5" cy="12" r="1.3"/>',
     filtro: '<path d="M4 5h16l-6 8v5l-4 2v-7z"/>',
     whatsapp: '<path d="M4 20l1.3-4A8 8 0 1 1 8 18.7z"/><path d="M9 9.5c.3 2.3 2.2 4.2 4.5 4.5l1-1.3 2 .9c-.3 1.3-1.4 2-2.6 1.8A7 7 0 0 1 8.3 10c-.2-1.2.5-2.3 1.8-2.6l.9 2z"/>'
@@ -593,3 +654,5 @@ export const icono = (nombre, clase = 'ico') => `<svg class="${clase}" viewBox="
 export function pintarIconos(raiz = document) {
     raiz.querySelectorAll('[data-ico]').forEach(el => { el.outerHTML = icono(el.dataset.ico); });
 }
+
+try { aplicarTema(); } catch {}
