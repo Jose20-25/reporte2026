@@ -1,5 +1,5 @@
 // Informes: PDF (por impresión del navegador), Excel (CSV) y resumen para WhatsApp.
-import { esc, fmtFecha, nombreMes, ESTADOS, gruposOrdenados, hoyISO, TIPOS_PERSONA, contarPersonas, ESTADOS_ORACION, fmtDinero, ESTADOS_SEGUIMIENTO, EDADES, PRIORIDADES, ESTADOS_NECESIDAD, claveNecesidad } from './app.js';
+import { esc, fmtFecha, nombreMes, ESTADOS, gruposOrdenados, hoyISO, TIPOS_PERSONA, contarPersonas, ESTADOS_ORACION, fmtDinero, ESTADOS_SEGUIMIENTO, EDADES, PRIORIDADES, ESTADOS_NECESIDAD, claveNecesidad, TIPOS_AYUDA } from './app.js';
 
 const ORIGEN = location.href.replace(/[^/]*$/, '');
 const conteo = equipo => equipo.reduce((c, m) => (c[m.estado] = (c[m.estado] || 0) + 1, c), { asistio: 0, falta: 0, permiso: 0 });
@@ -206,6 +206,7 @@ function extrasReporte(r) {
     const m = r.material, mat = [m.tratados && `${m.tratados} tratados`, m.biblias && `${m.biblias} Biblias`, m.folletos && `${m.folletos} folletos`].filter(Boolean);
     if (mat.length) cajas.push(`<div class="extra"><b>Material repartido</b>${esc(mat.join(', '))}</div>`);
     const e = r.eventos, ev = [e.bautismos && `${e.bautismos} bautizados`, e.presentaciones && `${e.presentaciones} niños presentados`, e.santaCena && 'Santa Cena', e.otro].filter(Boolean);
+    if (r.ayuda.length) cajas.push(`<div class="extra"><b>Ayuda a hermanos</b>${esc(r.ayuda.map(a => `${a.beneficiario}: ${a.detalle || TIPOS_AYUDA[a.tipo]}${a.valor ? ' (' + fmtDinero(a.valor) + ')' : ''}`).join('; '))}</div>`);
     if (ev.length) cajas.push(`<div class="extra"><b>Eventos especiales</b>${esc(ev.join(', '))}</div>`);
     if (r.calificacion || r.dificultades.length) cajas.push(`<div class="extra"><b>Cómo estuvo</b>${estrellas(r.calificacion)}${r.dificultades.length ? `<br>${esc(r.dificultades.join(', '))}` : ''}</div>`);
     return cajas.length ? `<div class="extras evitar">${cajas.join('')}</div>` : '';
@@ -314,6 +315,7 @@ export function detalleHTML(r, config) {
     <h4>Personas nuevas y decisiones</h4>
     ${r.personas.length ? `<div class="resumen-eq">${Object.entries(TIPOS_PERSONA).filter(([k]) => cp[k]).map(([k, t]) => `<span class="chip${k === 'acepto' ? ' si' : ''}">${cp[k]} · ${t}</span>`).join('')}</div>
       <ul class="lista-simple">${r.personas.map(p => `<li><b>${esc(p.nombre)}</b> · ${esc(TIPOS_PERSONA[p.tipo] || '')}${p.telefono ? ` · <a href="tel:${esc(p.telefono)}">${esc(p.telefono)}</a>` : ''}${perfil(p) ? `<br><small class="muted">${esc(perfil(p))}</small>` : ''}</li>`).join('')}</ul>` : '<div class="txt"><span class="muted">Ninguna registrada</span></div>'}
+    ${r.ayuda.length ? `<h4>Ayuda a hermanos${r.ayudaTotal ? ' · ' + esc(fmtDinero(r.ayudaTotal)) : ''}</h4><ul class="lista-simple">${r.ayuda.map(a => `<li><span class="chip">${esc(TIPOS_AYUDA[a.tipo])}</span> <b>${esc(a.beneficiario)}</b>${a.detalle ? ' · ' + esc(a.detalle) : ''}${a.valor ? ' · ' + esc(fmtDinero(a.valor)) : ''}</li>`).join('')}</ul>` : ''}
     ${r.necesidades.length ? `<h4>Necesidades de la filial</h4><ul class="lista-simple">${r.necesidades.map(n => `<li><span class="chip${n.prioridad === 'alta' ? ' no' : n.prioridad === 'media' ? ' pend' : ''}">${esc(PRIORIDADES[n.prioridad] || '')}</span> ${esc(n.descripcion)}</li>`).join('')}</ul>` : ''}
     <h4>Equipo (${c.asistio} de ${r.equipo.length} asistieron)</h4>
     <div class="resumen-eq">${r.equipo.map(m => `<span class="chip ${ESTADOS[m.estado]?.clase || ''}" title="${esc(ESTADOS[m.estado]?.texto || '')}">${esc(m.nombre)}</span>`).join('')}</div>
@@ -415,7 +417,7 @@ export function textoWhatsApp(r) {
     ];
     if (r.predicador) lineas.push(`🎤 Predicó: ${r.predicador}`);
     if (r.tema || r.cita) lineas.push(`📖 ${[r.tema, r.cita].filter(Boolean).join(' — ')}`);
-    lineas.push('', `*Asistencia en la filial:* ${r.total} (${r.conDesglose ? `${r.hombres} hombres, ${r.mujeres} mujeres, ${r.jovenes} jóvenes, ${r.ninos} niños` : `${r.adultos} adultos, ${r.ninos} niños`})${r.miembros !== null ? ` · ${r.visitantes} de visita` : ''}`, `*Equipo:* ${c.asistio} de ${r.equipo.length} presentes`, ...(r.testimonio ? ['', `*Testimonio:* ${r.testimonio}`] : []), ...(r.necesidades.length ? ['', `*Necesidades:* ${r.necesidades.map(n => n.descripcion).join('; ')}`] : []));
+    lineas.push('', `*Asistencia en la filial:* ${r.total} (${r.conDesglose ? `${r.hombres} hombres, ${r.mujeres} mujeres, ${r.jovenes} jóvenes, ${r.ninos} niños` : `${r.adultos} adultos, ${r.ninos} niños`})${r.miembros !== null ? ` · ${r.visitantes} de visita` : ''}`, `*Equipo:* ${c.asistio} de ${r.equipo.length} presentes`, ...(r.testimonio ? ['', `*Testimonio:* ${r.testimonio}`] : []), ...(r.ayuda.length ? ['', `*Ayuda a hermanos:* ${r.ayuda.map(a => `${a.beneficiario} (${a.detalle || TIPOS_AYUDA[a.tipo]}${a.valor ? ', ' + fmtDinero(a.valor) : ''})`).join('; ')}`] : []), ...(r.necesidades.length ? ['', `*Necesidades:* ${r.necesidades.map(n => n.descripcion).join('; ')}`] : []));
     if (c.falta) lineas.push(`Faltaron: ${lista('falta')}`);
     if (c.permiso) lineas.push(`Con permiso: ${lista('permiso')}`);
     if (r.personas.length) {
@@ -456,6 +458,7 @@ function extrasDe(lista) {
         miembros: conM.reduce((s, r) => s + r.miembros, 0), visitantes: conM.reduce((s, r) => s + r.visitantes, 0), nMiembros: conM.length,
         gastos: Math.round(suma(r => r.gastoTotal) * 100) / 100, transporte: suma(r => r.gastos?.transporte), alimentacion: suma(r => r.gastos?.alimentacion), materiales: suma(r => r.gastos?.materiales),
         tratados: suma(r => r.material?.tratados), biblias: suma(r => r.material?.biblias), folletos: suma(r => r.material?.folletos),
+        ayudados: suma(r => r.ayuda?.length), ayudaValor: Math.round(suma(r => r.ayudaTotal) * 100) / 100,
         bautizados: suma(r => r.eventos?.bautismos), presentados: suma(r => r.eventos?.presentaciones), santaCena: lista.filter(r => r.eventos?.santaCena).length,
         calificacion: cal.length ? Math.round(10 * cal.reduce((s, r) => s + r.calificacion, 0) / cal.length) / 10 : 0
     };
@@ -480,6 +483,13 @@ ${X.nMiembros ? `<p class="meta">Miembros <b>${X.miembros}</b> (${pct(X.miembros
     const ev = [X.bautizados && `<b>${X.bautizados}</b> bautizados`, X.presentados && `<b>${X.presentados}</b> niños presentados`, X.santaCena && `<b>${X.santaCena}</b> Santa Cena`].filter(Boolean);
     const mat = [X.tratados && `<b>${X.tratados}</b> tratados`, X.biblias && `<b>${X.biblias}</b> Biblias`, X.folletos && `<b>${X.folletos}</b> folletos`].filter(Boolean);
     if (ev.length || mat.length || X.calificacion) partes.push(`<div class="evitar"><h2>Eventos, material y evaluación</h2><p class="meta">${[ev.length ? 'Eventos: ' + ev.join(', ') : '', mat.length ? 'Material repartido: ' + mat.join(', ') : '', X.calificacion ? `Calificación promedio de las actividades: <b>${X.calificacion}</b> de 5` : ''].filter(Boolean).join('<br>')}</p></div>`);
+    const ayudas = lista.flatMap(r => (r.ayuda || []).map(a => ({ ...a, r })));
+    if (ayudas.length) {
+        const porTipo = Object.entries(TIPOS_AYUDA).map(([k, t]) => [t, ayudas.filter(a => a.tipo === k)]).filter(([, l]) => l.length);
+        partes.push(`<div class="evitar"><h2>Ayuda a hermanos <small>· ${ayudas.length} ${ayudas.length === 1 ? 'entrega' : 'entregas'}${X.ayudaValor ? ', valor ' + esc(fmtDinero(X.ayudaValor)) : ''}</small></h2>
+<p class="meta">${porTipo.map(([t, l]) => `${esc(t)}: <b>${l.length}</b>${l.some(a => a.valor) ? ` (${esc(fmtDinero(l.reduce((s, a) => s + a.valor, 0)))})` : ''}`).join(' · ')}</p>
+<table><thead><tr><th>Fecha</th><th>Filial</th><th>Para quién</th><th>Qué se dio</th><th class="num">Valor</th></tr></thead><tbody>${ayudas.map(a => `<tr><td>${esc(fmtFecha(a.r.fecha))}</td><td>${esc(a.r.mision)}</td><td>${esc(a.beneficiario)}</td><td>${esc(TIPOS_AYUDA[a.tipo])}${a.detalle ? ': ' + esc(a.detalle) : ''}</td><td class="num">${a.valor ? esc(fmtDinero(a.valor)) : '—'}</td></tr>`).join('')}</tbody></table></div>`);
+    }
     const testimonios = lista.filter(r => r.testimonio).slice(0, 8);
     if (testimonios.length) partes.push(`<div class="evitar"><h2>Testimonios</h2>${testimonios.map(r => `<p class="texto testimonio" style="margin-bottom:4px">${esc(r.testimonio)}<br><small style="font-style:normal">— ${esc(r.mision)}, ${esc(fmtFecha(r.fecha))}</small></p>`).join('')}</div>`);
     if (necesidades) {
@@ -615,6 +625,7 @@ export function pdfFinanzas(todos, config, anio) {
 <div class="evitar"><h2>Mes a mes</h2><table>${cab('Mes')}<tbody>${meses.map(m => fila(nombreMes(m, true).split(' ')[0].replace(/^./, x => x.toUpperCase()), lista.filter(r => r.fecha.startsWith(m)))).join('')}${fila('Total', lista).replace('<tr>', '<tr style="font-weight:700;background:#eef3ef">')}</tbody></table></div>
 <div class="evitar"><h2>Por filial</h2><table>${cab('Filial')}<tbody>${config.filiales.map(f => fila(f.mision, lista.filter(r => r.filialId === f.id))).join('')}</tbody></table></div>
 <div class="evitar"><h2>Por grupo misionero</h2><table>${cab('Grupo')}<tbody>${gruposOrdenados(config).map(g => fila(`${g.nombre} · ${g.lider}`, lista.filter(r => r.grupoId === g.id))).join('')}</tbody></table></div>
+${T.ayudados ? `<div class="evitar"><h2>Ayuda a hermanos <small>· aparte de las ofrendas y los gastos</small></h2><table><thead><tr><th>Filial</th><th class="num">Entregas</th><th class="num">Valor</th></tr></thead><tbody>${config.filiales.map(f => { const c = cifrasDe(lista.filter(r => r.filialId === f.id)); return c.ayudados ? `<tr><td>${esc(f.mision)}</td><td class="num">${c.ayudados}</td><td class="num">${esc(fmtDinero(c.ayudaValor))}</td></tr>` : ''; }).join('')}<tr style="font-weight:700;background:#eef3ef"><td>Total</td><td class="num">${T.ayudados}</td><td class="num">${esc(fmtDinero(T.ayudaValor))}</td></tr></tbody></table></div>` : ''}
 <p class="meta">Los reportes anteriores al registro de gastos solo cuentan su ofrenda.</p>
 <div class="evitar bloque-firmas" style="margin-top:30px"><div class="firmas"><div class="firma"><div class="espacio"></div><div class="linea">&nbsp;<small>Tesorero</small></div></div><div class="firma"><div class="espacio"></div><div class="linea">&nbsp;<small>Coordinador de misiones</small></div></div><div class="firma"><div class="espacio"></div><div class="linea">${esc(config.firmas?.pastorGeneral?.nombre || '') || '&nbsp;'}<small>Pastor General</small></div></div></div></div>`;
     abrirVentana(`Finanzas ${anio}`, documento(`Informe de finanzas ${anio}`, cuerpo, config.ajustes));
@@ -726,11 +737,13 @@ export async function excel(reportes, config, oracion = [], nombreArchivo = 'rep
             'Gasto transporte': r.gastos.transporte, 'Gasto alimentación': r.gastos.alimentacion, 'Gasto materiales': r.gastos.materiales, 'Gasto total': r.gastoTotal, Balance: Math.round((r.ofrenda - r.gastoTotal) * 100) / 100,
             Tratados: r.material.tratados, Biblias: r.material.biblias, Folletos: r.material.folletos,
             Bautismos: r.eventos.bautismos, 'Niños presentados': r.eventos.presentaciones, 'Santa Cena': r.eventos.santaCena ? 'Sí' : '', 'Otro evento': r.eventos.otro,
+            'Ayudas entregadas': r.ayuda.length, 'Valor de la ayuda': r.ayudaTotal,
             Calificación: r.calificacion || '', Dificultades: r.dificultades.join(', '), Testimonio: r.testimonio
         };
     });
     const hojaPersonas = reportes.flatMap(r => r.personas.map(p => ({ Fecha: r.fecha, Filial: r.mision, Grupo: r.grupo, Nombre: p.nombre, Teléfono: p.telefono || '', Registro: TIPOS_PERSONA[p.tipo] || p.tipo, Edad: EDADES[p.edad] || '', Sexo: p.sexo === 'H' ? 'Hombre' : p.sexo === 'M' ? 'Mujer' : '', Sector: p.sector || '', 'Invitado por': p.invitadoPor || '' })));
     const hojaNecesidades = reportes.flatMap(r => r.necesidades.map((n, i) => { const st = r.necesidadesEstado?.[claveNecesidad(n, i)] || {}; return { Fecha: r.fecha, Filial: r.mision, Grupo: r.grupo, Necesidad: n.descripcion, Prioridad: PRIORIDADES[n.prioridad] || '', Estado: ESTADOS_NECESIDAD[st.estado || 'pendiente'], Nota: st.nota || '' }; }));
+    const hojaAyuda = reportes.flatMap(r => r.ayuda.map(a => ({ Fecha: r.fecha, Filial: r.mision, Grupo: r.grupo, 'Para quién': a.beneficiario, Tipo: TIPOS_AYUDA[a.tipo], Detalle: a.detalle, Valor: a.valor })));
     const hojaEquipo = gruposOrdenados(config).flatMap(g => asistenciaEquipo(reportes.filter(r => r.grupoId === g.id), g).filter(x => x.n || !x.antiguo)
         .map(x => ({ Grupo: g.nombre, Integrante: x.nombre, Asistió: x.asistio, Faltó: x.falta, Permiso: x.permiso, '% asistencia': x.pct === null ? '' : x.pct / 100 })));
     const hojaOracion = oracion.map(o => ({ Nombre: o.nombre, Necesidad: o.necesidad, Filial: o.mision, Grupo: config.grupos[o.grupoId]?.nombre || '', Estado: ESTADOS_ORACION[o.estado] || o.estado, Desde: (o.creada || '').slice(0, 10), Actualizado: (o.actualizada || '').slice(0, 10) }));
@@ -746,6 +759,8 @@ export async function excel(reportes, config, oracion = [], nombreArchivo = 'rep
     Object.keys(hr).forEach(k => { if (/^V\d+$/.test(k) && typeof hr[k].v === 'number') hr[k].z = '"$"#,##0.00'; });
     agregar(hojaPersonas, 'Personas y decisiones', [11, 12, 12, 26, 12, 20, 12, 9, 20, 22]);
     agregar(hojaNecesidades, 'Necesidades', [11, 12, 12, 40, 14, 12, 30]);
+    const ha = agregar(hojaAyuda, 'Ayuda a hermanos', [11, 12, 12, 26, 16, 40, 10]);
+    Object.keys(ha).forEach(k => { if (/^G\d+$/.test(k) && typeof ha[k].v === 'number') ha[k].z = '"$"#,##0.00'; });
     const he = agregar(hojaEquipo, 'Asistencia del equipo', [12, 26, 9, 9, 9, 13]);
     Object.keys(he).forEach(k => { if (/^F\d+$/.test(k) && typeof he[k].v === 'number') he[k].z = '0%'; });
     agregar(hojaOracion, 'Oración', [24, 36, 12, 12, 18, 11, 11]);

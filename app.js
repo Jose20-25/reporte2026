@@ -57,6 +57,7 @@ export const colorFilial = (config, id) => config.filiales.find(f => f.id === id
 export const EDADES = { nino: 'Niño', joven: 'Joven', adulto: 'Adulto', mayor: 'Adulto mayor' };
 export const PRIORIDADES = { alta: 'Urgente', media: 'Importante', baja: 'Puede esperar' };
 export const ESTADOS_NECESIDAD = { pendiente: 'Pendiente', proceso: 'En proceso', resuelta: 'Resuelta' };
+export const TIPOS_AYUDA = { dinero: 'Ofrenda en dinero', viveres: 'Víveres', ropa: 'Ropa', medicina: 'Medicinas', otro: 'Otra ayuda' };
 export const DIFICULTADES = ['Lluvia o mal clima', 'Poca convocatoria', 'Transporte', 'Falta de equipo de sonido', 'Problemas en la comunidad'];
 const num = v => Math.max(0, Number(v) || 0);
 export const claveNecesidad = (n, i) => `${i}-${String(n.descripcion || '').toLowerCase().normalize('NFD').replace(/[^a-z0-9]+/g, '').slice(0, 30)}`;
@@ -88,6 +89,8 @@ export function normalizarReporte(r, config) {
     out.gastoTotal = Math.round((out.gastos.transporte + out.gastos.alimentacion + out.gastos.materiales) * 100) / 100;
     out.material = { tratados: num(r.material?.tratados), biblias: num(r.material?.biblias), folletos: num(r.material?.folletos) };
     out.eventos = { bautismos: num(r.eventos?.bautismos), presentaciones: num(r.eventos?.presentaciones), santaCena: !!r.eventos?.santaCena, otro: r.eventos?.otro || '' };
+    out.ayuda = (Array.isArray(r.ayuda) ? r.ayuda : []).filter(a => a && a.beneficiario).map(a => ({ beneficiario: String(a.beneficiario), tipo: TIPOS_AYUDA[a.tipo] ? a.tipo : 'otro', detalle: a.detalle || '', valor: num(a.valor) }));
+    out.ayudaTotal = Math.round(out.ayuda.reduce((s, a) => s + a.valor, 0) * 100) / 100;
     out.necesidades = Array.isArray(r.necesidades) ? r.necesidades.filter(n => n && n.descripcion) : [];
     out.dificultades = Array.isArray(r.dificultades) ? r.dificultades : [];
     out.calificacion = Math.min(5, num(r.calificacion));
@@ -365,6 +368,7 @@ function crearBackendDemo() {
                     ubicacion: { lat: Math.round((13.74 + fi * 0.06 + ((m * 7 + gi) % 5) * 0.004) * 1e5) / 1e5, lng: Math.round((-89.24 + fi * 0.08 + ((m * 3 + gi) % 5) * 0.005) * 1e5) / 1e5 },
                     gastos: { transporte: 15 + ((gi + m) % 4) * 5, alimentacion: (m % 3) * 6, materiales: m % 2 ? 4.5 : 0 }, material: { tratados: 20 + ((gi + m) % 3) * 10, biblias: (m % 3 === 0) ? 2 : 0, folletos: 10 },
                     eventos: { bautismos: m === 4 && gi === 1 ? 3 : 0, presentaciones: m === 2 ? 1 : 0, santaCena: m === 5, otro: '' },
+                    ayuda: m >= 3 && fi === 0 ? [{ beneficiario: 'Hna. Marta López', tipo: 'viveres', detalle: '1 canasta: arroz, frijol, aceite y azúcar', valor: 25 }, { beneficiario: 'Familia Ramírez', tipo: 'dinero', detalle: 'Ofrenda que recogieron los hermanos para medicina', valor: 40 }] : m >= 3 && fi === 2 ? [{ beneficiario: 'Hno. José Pérez', tipo: 'ropa', detalle: 'Ropa y zapatos para los niños', valor: 0 }] : [],
                     necesidades: m >= 3 ? [[{ descripcion: 'Sillas plásticas para los asistentes', prioridad: 'media' }], [{ descripcion: 'Equipo de sonido (bocina y micrófono)', prioridad: 'alta' }], [{ descripcion: 'Láminas para reparar el techo de la ermita', prioridad: 'alta' }]][fi] : [],
                     calificacion: 3 + ((gi + m) % 3), dificultades: m % 3 === 1 ? ['Lluvia o mal clima'] : m % 4 === 2 ? ['Transporte'] : [],
                     testimonio: m % 2 === 0 ? 'Una hermana testificó que su hijo fue sanado después de la oración de la visita anterior.' : '' };

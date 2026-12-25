@@ -156,6 +156,13 @@
                     </div>
                 </details>
 
+                <details class="bloque plegable" id="blqAyuda">
+                    <summary><span><b>Ayuda a hermanos</b><small>Ofrenda recogida para alguien, víveres, ropa o medicinas que se entregaron.</small></span><i class="estado-blq"></i></summary>
+                    <div class="cab-seccion" style="margin:4px 0 10px"><p class="muted pequeno">Anota a quién se le dio y qué. Esta ayuda va aparte: no se suma a la ofrenda del culto ni a los gastos.</p><button type="button" id="agregarAyuda" class="btn btn-sec btn-chico">Agregar ayuda</button></div>
+                    <div id="ayudas" class="filas-din"></div>
+                    <p class="pequeno" id="ayudaTxt"></p>
+                </details>
+
                 <details class="bloque plegable" id="blqEventos">
                     <summary><span><b>Eventos especiales</b><small>Bautismos, Santa Cena, presentación de niños u otro.</small></span><i class="estado-blq"></i></summary>
                     <div class="rejilla">
@@ -247,7 +254,7 @@
     </main>
 
     <script type="module">
-        import { exigirSesion, normalizarReporte, ordenarReportes, esc, $, $$, fmtFecha, hoyISO, toast, abrirModal, confirmar, mensajeError, marcarConexion, registrarSW, ESTADOS, TIPOS_PERSONA, contarPersonas, ESTADOS_ORACION, reducirImagen, puedeEditar, fmtDinero, pintarIconos, EDADES, PRIORIDADES, DIFICULTADES, colorFilial } from './app.js';
+        import { exigirSesion, normalizarReporte, ordenarReportes, esc, $, $$, fmtFecha, hoyISO, toast, abrirModal, confirmar, mensajeError, marcarConexion, registrarSW, ESTADOS, TIPOS_PERSONA, contarPersonas, ESTADOS_ORACION, reducirImagen, puedeEditar, fmtDinero, pintarIconos, EDADES, PRIORIDADES, DIFICULTADES, TIPOS_AYUDA, colorFilial } from './app.js';
         import { pdfReporte, enviarWhatsApp, asistenciaEquipo, conteo, detalleHTML, cargarFotosEn } from './informes.js';
         import { encolarAviso, procesarAvisos, textoAviso, avisosActivos } from './avisos.js';
         marcarConexion(); registrarSW();
@@ -343,6 +350,18 @@
             return div;
         }
         $('#agregarNecesidad').addEventListener('click', () => { $('input', filaNecesidad()).focus(); });
+        function filaAyuda(a = {}) {
+            const div = document.createElement('div');
+            div.className = 'fila-din ayuda';
+            div.innerHTML = `<input class="input" data-k="beneficiario" placeholder="Para quién (nombre o familia)" maxlength="80" value="${esc(a.beneficiario || '')}" aria-label="Para quién">
+                <select class="input" data-k="tipo" aria-label="Qué se dio">${Object.entries(TIPOS_AYUDA).map(([k, t]) => `<option value="${k}"${k === (a.tipo || 'viveres') ? ' selected' : ''}>${t}</option>`).join('')}</select>
+                <input class="input" data-k="detalle" placeholder="Detalle (ej: 1 canasta de víveres)" maxlength="140" value="${esc(a.detalle || '')}" aria-label="Detalle">
+                <input class="input" data-k="valor" type="number" inputmode="decimal" min="0" step="0.01" placeholder="Valor $" value="${a.valor ? esc(a.valor) : ''}" aria-label="Valor en dólares">
+                <button type="button" class="btn-icono" data-quitar aria-label="Quitar ayuda">✕</button>`;
+            $('#ayudas').appendChild(div);
+            return div;
+        }
+        $('#agregarAyuda').addEventListener('click', () => { $('input', filaAyuda()).focus(); });
         $('#dificultades').innerHTML = DIFICULTADES.map(d => `<label><input type="checkbox" name="dif" value="${esc(d)}"><span>${esc(d)}</span></label>`).join('');
         const CAMPOS_PERSONA = ['nombre', 'telefono', 'tipo', 'edad', 'sexo', 'sector', 'invitadoPor'];
         // Ubicación del lugar de la actividad
@@ -399,9 +418,12 @@
             const cal = form.querySelector('input[name=calificacion]:checked')?.value;
             $('#calTxt').textContent = cal ? ['', 'Muy difícil', 'Regular', 'Buena', 'Muy buena', 'Excelente'][cal] : 'Toca las estrellas';
             // Bloques opcionales: una marca cuando ya tienen algo
+            const ayudas = leerFilas($('#ayudas'), ['beneficiario', 'valor']);
+            const totAyuda = ayudas.reduce((s, a) => s + (parseFloat(a.valor) || 0), 0);
+            $('#ayudaTxt').textContent = ayudas.length ? `${ayudas.length === 1 ? '1 persona o familia ayudada' : ayudas.length + ' personas o familias ayudadas'}${totAyuda ? ' · Valor total: ' + fmtDinero(totAyuda) : ''}` : '';
             const lleno = { blqLugar: form.elements.horaInicio.value || form.elements.lugar.value || ubicacion, blqGastos: gasto || decimal('mTratados') + decimal('mBiblias') + decimal('mFolletos'),
                 blqEventos: entero('eBautismos') + entero('ePresentaciones') || form.elements.eSantaCena.checked || form.elements.eOtro.value, blqNecesidades: leerFilas($('#necesidades'), ['descripcion']).length,
-                blqEvaluacion: cal || form.querySelector('input[name=dif]:checked') };
+                blqEvaluacion: cal || form.querySelector('input[name=dif]:checked'), blqAyuda: ayudas.length };
             Object.entries(lleno).forEach(([id, v]) => $('#' + id).classList.toggle('lleno', !!v));
             // Avance del reporte
             const pasos = [
@@ -447,6 +469,7 @@
             datos.personas = leerFilas($('#personas'), CAMPOS_PERSONA);
             datos.oracion = leerFilas($('#oracionForm'), ['nombre', 'necesidad']);
             datos.necesidades = leerFilas($('#necesidades'), ['descripcion', 'prioridad']);
+            datos.ayuda = leerFilas($('#ayudas'), ['beneficiario', 'tipo', 'detalle', 'valor']);
             datos.dif = f.getAll('dif'); datos.eSantaCena = !!f.get('eSantaCena'); datos.ubicacion = ubicacion;
             datos.fotos = fotos;
             return datos;
@@ -461,7 +484,7 @@
             fechaIn.value = datos?.fecha || hoyISO();
             const fil = form.querySelector(`input[name=filial][value="${CSS.escape(datos?.filial || filialCasa?.id || '')}"]`);
             if (fil) fil.checked = true;
-            $('#personas').innerHTML = ''; $('#oracionForm').innerHTML = ''; $('#necesidades').innerHTML = '';
+            $('#personas').innerHTML = ''; $('#oracionForm').innerHTML = ''; $('#necesidades').innerHTML = ''; $('#ayudas').innerHTML = '';
             ubicacion = datos?.ubicacion || null; pintarUbic();
             $('#avisoDesglose').classList.add('oculto');
             $$('details.plegable').forEach(d => { d.open = false; });
@@ -471,6 +494,7 @@
                 (datos.dif || []).forEach(v => { const c = form.querySelector(`input[name=dif][value="${CSS.escape(v)}"]`); if (c) c.checked = true; });
                 form.elements.eSantaCena.checked = !!datos.eSantaCena;
                 (datos.necesidades || []).forEach(filaNecesidad);
+                (datos.ayuda || []).forEach(filaAyuda);
                 if (datos.adultosSinDesglose) {
                     $('#avisoDesglose').textContent = `Este reporte se hizo cuando solo se contaban adultos y niños (${datos.adultosSinDesglose} adultos). Repártelos entre hombres, mujeres y jóvenes.`;
                     $('#avisoDesglose').classList.remove('oculto');
@@ -545,6 +569,7 @@
                 gastos: { transporte: dinero('gTransporte'), alimentacion: dinero('gAlimentacion'), materiales: dinero('gMateriales') },
                 material: { tratados: n('mTratados'), biblias: n('mBiblias'), folletos: n('mFolletos') },
                 eventos: { bautismos: n('eBautismos'), presentaciones: n('ePresentaciones'), santaCena: !!d.eSantaCena, otro: (d.eOtro || '').trim() },
+                ayuda: (d.ayuda || []).map(a => ({ beneficiario: a.beneficiario, tipo: a.tipo, detalle: a.detalle, valor: Math.max(0, Math.round((parseFloat(a.valor) || 0) * 100) / 100) })),
                 necesidades: d.necesidades, calificacion: Number(d.calificacion) || 0, dificultades: d.dif, testimonio: (d.testimonio || '').trim(),
                 predicador: d.predicador.trim(), tema: d.tema.trim(), cita: d.cita.trim(), proximaFecha: d.proximaFecha || '',
                 actividadRealizada: d.actividadRealizada.trim(), actividadProgramada: d.actividadProgramada.trim(),

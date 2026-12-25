@@ -310,6 +310,8 @@ dialog.modal[open] { animation: entra .18s ease-out; }
     .fila-din.persona [data-k=edad] { grid-column: 1; } .fila-din.persona [data-k=sexo] { grid-column: 2; } .fila-din.persona [data-k=sector] { grid-column: 3; }
     .fila-din.persona [data-k=invitadoPor] { grid-column: 1 / 4; grid-row: 3; }
     .fila-din.necesidad { grid-template-columns: 1fr 170px 40px; }
+    .fila-din.ayuda { grid-template-columns: 1.3fr 190px 40px; }
+    .fila-din.ayuda [data-k=detalle] { grid-column: 1; grid-row: 2; } .fila-din.ayuda [data-k=valor] { grid-column: 2; grid-row: 2; }
     .fila-din.oracion { grid-template-columns: 1fr 1.6fr 40px; }
 }
 @media (max-width: 639px) { .fila-din { position: relative; padding-right: 48px; } .fila-din [data-quitar] { position: absolute; top: 8px; right: 4px; } }
