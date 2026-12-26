@@ -1,5 +1,5 @@
 // Informes: PDF (por impresión del navegador), Excel (CSV) y resumen para WhatsApp.
-import { esc, fmtFecha, nombreMes, ESTADOS, gruposOrdenados, hoyISO, TIPOS_PERSONA, contarPersonas, ESTADOS_ORACION, fmtDinero, ESTADOS_SEGUIMIENTO, EDADES, PRIORIDADES, ESTADOS_NECESIDAD, claveNecesidad, TIPOS_AYUDA } from './app.js';
+import { esc, fmtFecha, nombreMes, ESTADOS, gruposOrdenados, hoyISO, TIPOS_PERSONA, contarPersonas, ESTADOS_ORACION, fmtDinero, ESTADOS_SEGUIMIENTO, EDADES, PRIORIDADES, ESTADOS_NECESIDAD, claveNecesidad, TIPOS_AYUDA, PAGO_GASTO } from './app.js';
 
 const ORIGEN = location.href.replace(/[^/]*$/, '');
 const conteo = equipo => equipo.reduce((c, m) => (c[m.estado] = (c[m.estado] || 0) + 1, c), { asistio: 0, falta: 0, permiso: 0 });
@@ -202,7 +202,9 @@ function chispa(r, historial, color) {
 }
 function extrasReporte(r) {
     const cajas = [];
-    if (r.gastoTotal || r.ofrenda) cajas.push(`<div class="extra"><b>Finanzas</b>Ofrenda ${esc(fmtDinero(r.ofrenda))} · Gastos ${esc(fmtDinero(r.gastoTotal))} · Balance <strong>${esc(fmtDinero(r.ofrenda - r.gastoTotal))}</strong></div>`);
+    const g = r.gastos, inv = [g.transporte && `gasolina ${fmtDinero(g.transporte)}`, g.alimentacion && `alimentos ${fmtDinero(g.alimentacion)}`, g.materiales && `materiales ${fmtDinero(g.materiales)}`].filter(Boolean);
+    if (r.gastoTotal) cajas.push(`<div class="extra"><b>Inversión del equipo</b><strong>${esc(fmtDinero(r.gastoTotal))}</strong> (${esc(inv.join(', '))}) · pagó: ${esc(PAGO_GASTO[g.pagadoPor].toLowerCase())}${r.ofrenda ? `<br>Ofrenda recogida en la filial: ${esc(fmtDinero(r.ofrenda))}` : ''}</div>`);
+    else if (r.ofrenda) cajas.push(`<div class="extra"><b>Ofrenda recogida en la filial</b>${esc(fmtDinero(r.ofrenda))}</div>`);
     const m = r.material, mat = [m.tratados && `${m.tratados} tratados`, m.biblias && `${m.biblias} Biblias`, m.folletos && `${m.folletos} folletos`].filter(Boolean);
     if (mat.length) cajas.push(`<div class="extra"><b>Material repartido</b>${esc(mat.join(', '))}</div>`);
     const e = r.eventos, ev = [e.bautismos && `${e.bautismos} bautizados`, e.presentaciones && `${e.presentaciones} niños presentados`, e.santaCena && 'Santa Cena', e.otro].filter(Boolean);
@@ -304,7 +306,7 @@ export function detalleHTML(r, config) {
       ${fila('Tema', esc([r.tema, r.cita].filter(Boolean).join(' — ')))}
       ${fila('Pastor de la filial', esc(r.pastorFilial || filial.pastor || ''))}
       ${fila('Miembros y visitas', r.miembros === null ? '' : `${r.miembros} miembros · ${r.visitantes} de visita`)}
-      ${fila('Gastos', r.gastoTotal ? `${esc(fmtDinero(r.gastoTotal))} (balance ${esc(fmtDinero(r.ofrenda - r.gastoTotal))})` : '')}
+      ${fila('Inversión del equipo', r.gastoTotal ? `${esc(fmtDinero(r.gastoTotal))} · pagó: ${esc(PAGO_GASTO[r.gastos.pagadoPor].toLowerCase())}` : '')}
       ${fila('Material', esc(mat))}
       ${fila('Eventos', esc(ev))}
       ${fila('Cómo estuvo', r.calificacion || r.dificultades.length ? `${estrellas(r.calificacion)} ${esc(r.dificultades.join(', '))}` : '')}
@@ -417,7 +419,7 @@ export function textoWhatsApp(r) {
     ];
     if (r.predicador) lineas.push(`🎤 Predicó: ${r.predicador}`);
     if (r.tema || r.cita) lineas.push(`📖 ${[r.tema, r.cita].filter(Boolean).join(' — ')}`);
-    lineas.push('', `*Asistencia en la filial:* ${r.total} (${r.conDesglose ? `${r.hombres} hombres, ${r.mujeres} mujeres, ${r.jovenes} jóvenes, ${r.ninos} niños` : `${r.adultos} adultos, ${r.ninos} niños`})${r.miembros !== null ? ` · ${r.visitantes} de visita` : ''}`, `*Equipo:* ${c.asistio} de ${r.equipo.length} presentes`, ...(r.testimonio ? ['', `*Testimonio:* ${r.testimonio}`] : []), ...(r.ayuda.length ? ['', `*Ayuda a hermanos:* ${r.ayuda.map(a => `${a.beneficiario} (${a.detalle || TIPOS_AYUDA[a.tipo]}${a.valor ? ', ' + fmtDinero(a.valor) : ''})`).join('; ')}`] : []), ...(r.necesidades.length ? ['', `*Necesidades:* ${r.necesidades.map(n => n.descripcion).join('; ')}`] : []));
+    lineas.push('', `*Asistencia en la filial:* ${r.total} (${r.conDesglose ? `${r.hombres} hombres, ${r.mujeres} mujeres, ${r.jovenes} jóvenes, ${r.ninos} niños` : `${r.adultos} adultos, ${r.ninos} niños`})${r.miembros !== null ? ` · ${r.visitantes} de visita` : ''}`, `*Equipo:* ${c.asistio} de ${r.equipo.length} presentes`, ...(r.testimonio ? ['', `*Testimonio:* ${r.testimonio}`] : []), ...(r.gastoTotal ? ['', `*Inversión del equipo:* ${fmtDinero(r.gastoTotal)} (pagó: ${PAGO_GASTO[r.gastos.pagadoPor].toLowerCase()})`] : []), ...(r.ayuda.length ? ['', `*Ayuda a hermanos:* ${r.ayuda.map(a => `${a.beneficiario} (${a.detalle || TIPOS_AYUDA[a.tipo]}${a.valor ? ', ' + fmtDinero(a.valor) : ''})`).join('; ')}`] : []), ...(r.necesidades.length ? ['', `*Necesidades:* ${r.necesidades.map(n => n.descripcion).join('; ')}`] : []));
     if (c.falta) lineas.push(`Faltaron: ${lista('falta')}`);
     if (c.permiso) lineas.push(`Con permiso: ${lista('permiso')}`);
     if (r.personas.length) {
@@ -456,7 +458,7 @@ function extrasDe(lista) {
         hombres: conD.reduce((s, r) => s + r.hombres, 0), mujeres: conD.reduce((s, r) => s + r.mujeres, 0), jovenes: conD.reduce((s, r) => s + r.jovenes, 0),
         ninosD: conD.reduce((s, r) => s + r.ninos, 0), nDesglose: conD.length,
         miembros: conM.reduce((s, r) => s + r.miembros, 0), visitantes: conM.reduce((s, r) => s + r.visitantes, 0), nMiembros: conM.length,
-        gastos: Math.round(suma(r => r.gastoTotal) * 100) / 100, transporte: suma(r => r.gastos?.transporte), alimentacion: suma(r => r.gastos?.alimentacion), materiales: suma(r => r.gastos?.materiales),
+        gastos: Math.round(suma(r => r.gastoTotal) * 100) / 100, invMisioneros: Math.round(suma(r => r.inversionMisioneros) * 100) / 100, transporte: suma(r => r.gastos?.transporte), alimentacion: suma(r => r.gastos?.alimentacion), materiales: suma(r => r.gastos?.materiales),
         tratados: suma(r => r.material?.tratados), biblias: suma(r => r.material?.biblias), folletos: suma(r => r.material?.folletos),
         ayudados: suma(r => r.ayuda?.length), ayudaValor: Math.round(suma(r => r.ayudaTotal) * 100) / 100,
         bautizados: suma(r => r.eventos?.bautismos), presentados: suma(r => r.eventos?.presentaciones), santaCena: lista.filter(r => r.eventos?.santaCena).length,
@@ -478,8 +480,9 @@ export function seccionesExtra(lista, config, { necesidades = true } = {}) {
     if (X.nDesglose) partes.push(`<div class="evitar"><h2>¿A quiénes alcanzamos? <small>· ${X.nDesglose} de ${lista.length} reportes con el desglose</small></h2>
 ${barraApilada([{ t: 'Hombres', v: X.hombres, c: '#2E7D8C' }, { t: 'Mujeres', v: X.mujeres, c: '#B8476A' }, { t: 'Jóvenes', v: X.jovenes, c: '#7A5BA6' }, { t: 'Niños', v: X.ninosD, c: '#E2B33C' }])}
 ${X.nMiembros ? `<p class="meta">Miembros <b>${X.miembros}</b> (${pct(X.miembros, X.miembros + X.visitantes)}%) · De visita <b>${X.visitantes}</b> (${pct(X.visitantes, X.miembros + X.visitantes)}%)</p>` : ''}</div>`);
-    if (X.gastos || X.ofrenda) partes.push(`<div class="evitar"><h2>Finanzas</h2><table><thead><tr><th class="num">Ofrendas</th><th class="num">Transporte</th><th class="num">Alimentación</th><th class="num">Materiales</th><th class="num">Gastos</th><th class="num">Balance</th></tr></thead><tbody><tr>
-<td class="num">${esc(fmtDinero(X.ofrenda))}</td><td class="num">${esc(fmtDinero(X.transporte))}</td><td class="num">${esc(fmtDinero(X.alimentacion))}</td><td class="num">${esc(fmtDinero(X.materiales))}</td><td class="num">${esc(fmtDinero(X.gastos))}</td><td class="num"><b class="${X.ofrenda - X.gastos < 0 ? 'baja' : 'sube'}">${esc(fmtDinero(X.ofrenda - X.gastos))}</b></td></tr></tbody></table></div>`);
+    if (X.gastos || X.ofrenda) partes.push(`<div class="evitar"><h2>Inversión en la obra y ofrendas</h2><table><thead><tr><th class="num">Gasolina</th><th class="num">Alimentos</th><th class="num">Materiales</th><th class="num">Inversión total</th><th class="num">Pagado por los misioneros</th><th class="num">Ofrendas recogidas</th></tr></thead><tbody><tr>
+<td class="num">${esc(fmtDinero(X.transporte))}</td><td class="num">${esc(fmtDinero(X.alimentacion))}</td><td class="num">${esc(fmtDinero(X.materiales))}</td><td class="num"><b>${esc(fmtDinero(X.gastos))}</b></td><td class="num"><b>${esc(fmtDinero(X.invMisioneros))}</b></td><td class="num">${esc(fmtDinero(X.ofrenda))}</td></tr></tbody></table>
+${X.invMisioneros ? `<p class="meta">Los misioneros pusieron de su bolsa <b>${esc(fmtDinero(X.invMisioneros))}</b> para llegar a las filiales${X.n ? `, unos ${esc(fmtDinero(X.invMisioneros / X.n))} por visita` : ''}.</p>` : ''}</div>`);
     const ev = [X.bautizados && `<b>${X.bautizados}</b> bautizados`, X.presentados && `<b>${X.presentados}</b> niños presentados`, X.santaCena && `<b>${X.santaCena}</b> Santa Cena`].filter(Boolean);
     const mat = [X.tratados && `<b>${X.tratados}</b> tratados`, X.biblias && `<b>${X.biblias}</b> Biblias`, X.folletos && `<b>${X.folletos}</b> folletos`].filter(Boolean);
     if (ev.length || mat.length || X.calificacion) partes.push(`<div class="evitar"><h2>Eventos, material y evaluación</h2><p class="meta">${[ev.length ? 'Eventos: ' + ev.join(', ') : '', mat.length ? 'Material repartido: ' + mat.join(', ') : '', X.calificacion ? `Calificación promedio de las actividades: <b>${X.calificacion}</b> de 5` : ''].filter(Boolean).join('<br>')}</p></div>`);
@@ -610,23 +613,23 @@ export function pdfTrimestre(todos, config, ym, seguimiento = []) {
 export function pdfFinanzas(todos, config, anio) {
     const lista = todos.filter(r => r.fecha.startsWith(anio));
     const meses = mesesDe(anio, 1, 12);
-    const fila = (nombre, rs) => { const c = cifrasDe(rs); return `<tr><td>${esc(nombre)}</td><td class="num">${c.n}</td><td class="num">${esc(fmtDinero(c.ofrenda))}</td><td class="num">${esc(fmtDinero(c.transporte))}</td><td class="num">${esc(fmtDinero(c.alimentacion))}</td><td class="num">${esc(fmtDinero(c.materiales))}</td><td class="num">${esc(fmtDinero(c.gastos))}</td><td class="num"><b class="${c.ofrenda - c.gastos < 0 ? 'baja' : 'sube'}">${esc(fmtDinero(c.ofrenda - c.gastos))}</b></td></tr>`; };
-    const cab = primera => `<thead><tr><th>${primera}</th><th class="num">Visitas</th><th class="num">Ofrendas</th><th class="num">Transporte</th><th class="num">Alimentación</th><th class="num">Materiales</th><th class="num">Gastos</th><th class="num">Balance</th></tr></thead>`;
+    const fila = (nombre, rs) => { const c = cifrasDe(rs); return `<tr><td>${esc(nombre)}</td><td class="num">${c.n}</td><td class="num">${esc(fmtDinero(c.transporte))}</td><td class="num">${esc(fmtDinero(c.alimentacion))}</td><td class="num">${esc(fmtDinero(c.materiales))}</td><td class="num"><b>${esc(fmtDinero(c.gastos))}</b></td><td class="num">${esc(fmtDinero(c.invMisioneros))}</td><td class="num">${esc(fmtDinero(c.ofrenda))}</td></tr>`; };
+    const cab = primera => `<thead><tr><th>${primera}</th><th class="num">Visitas</th><th class="num">Gasolina</th><th class="num">Alimentos</th><th class="num">Materiales</th><th class="num">Inversión</th><th class="num">De los misioneros</th><th class="num">Ofrendas</th></tr></thead>`;
     const T = cifrasDe(lista);
     const cuerpo = `${membrete(config.ajustes, 'Departamento de Misiones · Tesorería')}
-<h1>Informe de finanzas de misiones ${esc(anio)}</h1>
-<p class="meta">Ofrendas recogidas en las filiales y gastos de las visitas, según los reportes de los grupos.</p>
+<h1>Inversión y ofrendas de misiones ${esc(anio)}</h1>
+<p class="meta">Lo que se invirtió para llegar a las filiales (gasolina, alimentos y materiales), quién lo pagó y las ofrendas recogidas, según los reportes de los grupos.</p>
 <div class="cifras evitar">
-<div class="cifra"><b>${esc(fmtDinero(T.ofrenda))}</b><span>Ofrendas</span></div>
-<div class="cifra"><b>${esc(fmtDinero(T.gastos))}</b><span>Gastos</span></div>
-<div class="cifra total"><b>${esc(fmtDinero(T.ofrenda - T.gastos))}</b><span>Balance</span></div>
-<div class="cifra"><b>${esc(fmtDinero(T.n ? T.gastos / T.n : 0))}</b><span>Gasto promedio por visita</span></div>
+<div class="cifra total"><b>${esc(fmtDinero(T.gastos))}</b><span>Inversión total</span></div>
+<div class="cifra"><b>${esc(fmtDinero(T.invMisioneros))}</b><span>Pagado por los misioneros</span></div>
+<div class="cifra"><b>${esc(fmtDinero(T.n ? T.gastos / T.n : 0))}</b><span>Inversión promedio por visita</span></div>
+<div class="cifra"><b>${esc(fmtDinero(T.ofrenda))}</b><span>Ofrendas recogidas</span></div>
 </div>
 <div class="evitar"><h2>Mes a mes</h2><table>${cab('Mes')}<tbody>${meses.map(m => fila(nombreMes(m, true).split(' ')[0].replace(/^./, x => x.toUpperCase()), lista.filter(r => r.fecha.startsWith(m)))).join('')}${fila('Total', lista).replace('<tr>', '<tr style="font-weight:700;background:#eef3ef">')}</tbody></table></div>
 <div class="evitar"><h2>Por filial</h2><table>${cab('Filial')}<tbody>${config.filiales.map(f => fila(f.mision, lista.filter(r => r.filialId === f.id))).join('')}</tbody></table></div>
 <div class="evitar"><h2>Por grupo misionero</h2><table>${cab('Grupo')}<tbody>${gruposOrdenados(config).map(g => fila(`${g.nombre} · ${g.lider}`, lista.filter(r => r.grupoId === g.id))).join('')}</tbody></table></div>
 ${T.ayudados ? `<div class="evitar"><h2>Ayuda a hermanos <small>· aparte de las ofrendas y los gastos</small></h2><table><thead><tr><th>Filial</th><th class="num">Entregas</th><th class="num">Valor</th></tr></thead><tbody>${config.filiales.map(f => { const c = cifrasDe(lista.filter(r => r.filialId === f.id)); return c.ayudados ? `<tr><td>${esc(f.mision)}</td><td class="num">${c.ayudados}</td><td class="num">${esc(fmtDinero(c.ayudaValor))}</td></tr>` : ''; }).join('')}<tr style="font-weight:700;background:#eef3ef"><td>Total</td><td class="num">${T.ayudados}</td><td class="num">${esc(fmtDinero(T.ayudaValor))}</td></tr></tbody></table></div>` : ''}
-<p class="meta">Los reportes anteriores al registro de gastos solo cuentan su ofrenda.</p>
+<p class="meta">Los reportes anteriores al registro de gastos solo cuentan su ofrenda. Si el reporte no dice quién pagó, se cuenta como pagado por los misioneros.</p>
 <div class="evitar bloque-firmas" style="margin-top:30px"><div class="firmas"><div class="firma"><div class="espacio"></div><div class="linea">&nbsp;<small>Tesorero</small></div></div><div class="firma"><div class="espacio"></div><div class="linea">&nbsp;<small>Coordinador de misiones</small></div></div><div class="firma"><div class="espacio"></div><div class="linea">${esc(config.firmas?.pastorGeneral?.nombre || '') || '&nbsp;'}<small>Pastor General</small></div></div></div></div>`;
     abrirVentana(`Finanzas ${anio}`, documento(`Informe de finanzas ${anio}`, cuerpo, config.ajustes));
 }
@@ -734,7 +737,7 @@ export async function excel(reportes, config, oracion = [], nombreArchivo = 'rep
             'Visitas realizadas': r.visitasRealizadas || '', 'Hermanos enfermos y oración': textoOracion(r) || '', Observaciones: r.observaciones || '',
             Revisado: r.revision ? 'Sí' : 'No', 'Comentario del administrador': r.revision?.comentario || '',
             'Hora inicio': r.horaInicio, 'Hora fin': r.horaFin, Lugar: r.lugar, Latitud: r.ubicacion?.lat ?? '', Longitud: r.ubicacion?.lng ?? '',
-            'Gasto transporte': r.gastos.transporte, 'Gasto alimentación': r.gastos.alimentacion, 'Gasto materiales': r.gastos.materiales, 'Gasto total': r.gastoTotal, Balance: Math.round((r.ofrenda - r.gastoTotal) * 100) / 100,
+            'Gasolina o transporte': r.gastos.transporte, Alimentos: r.gastos.alimentacion, Materiales: r.gastos.materiales, 'Inversión total': r.gastoTotal, 'Quién pagó': PAGO_GASTO[r.gastos.pagadoPor], 'Pagado por los misioneros': r.inversionMisioneros,
             Tratados: r.material.tratados, Biblias: r.material.biblias, Folletos: r.material.folletos,
             Bautismos: r.eventos.bautismos, 'Niños presentados': r.eventos.presentaciones, 'Santa Cena': r.eventos.santaCena ? 'Sí' : '', 'Otro evento': r.eventos.otro,
             'Ayudas entregadas': r.ayuda.length, 'Valor de la ayuda': r.ayudaTotal,

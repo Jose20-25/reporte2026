@@ -140,13 +140,14 @@
                 </details>
 
                 <details class="bloque plegable" id="blqGastos">
-                    <summary><span><b>Gastos y material repartido</b><small>Lo que se gastó en la visita y el material que se entregó.</small></span><i class="estado-blq"></i></summary>
+                    <summary><span><b>Lo que invirtió el equipo y material</b><small>Gasolina, alimentos y materiales que pagaron para la visita; tratados y Biblias entregados.</small></span><i class="estado-blq"></i></summary>
                     <div class="rejilla">
                         <div class="rejilla c3">
-                            <label class="campo"><span>Transporte</span><div class="dinero"><span aria-hidden="true">$</span><input name="gTransporte" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0.00"></div></label>
-                            <label class="campo"><span>Alimentación</span><div class="dinero"><span aria-hidden="true">$</span><input name="gAlimentacion" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0.00"></div></label>
+                            <label class="campo"><span>Gasolina o transporte</span><div class="dinero"><span aria-hidden="true">$</span><input name="gTransporte" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0.00"></div></label>
+                            <label class="campo"><span>Alimentos</span><div class="dinero"><span aria-hidden="true">$</span><input name="gAlimentacion" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0.00"></div></label>
                             <label class="campo"><span>Materiales</span><div class="dinero"><span aria-hidden="true">$</span><input name="gMateriales" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0.00"></div></label>
                         </div>
+                        <label class="campo"><span>¿Quién lo pagó?</span><select class="input" name="gPagadoPor" id="gPagadoPor"></select></label>
                         <p class="pequeno" id="balanceTxt"></p>
                         <div class="rejilla c3">
                             <label class="campo"><span>Tratados</span><input name="mTratados" type="number" inputmode="numeric" min="0" placeholder="0"></label>
@@ -254,7 +255,7 @@
     </main>
 
     <script type="module">
-        import { exigirSesion, normalizarReporte, ordenarReportes, esc, $, $$, fmtFecha, hoyISO, toast, abrirModal, confirmar, mensajeError, marcarConexion, registrarSW, ESTADOS, TIPOS_PERSONA, contarPersonas, ESTADOS_ORACION, reducirImagen, puedeEditar, fmtDinero, pintarIconos, EDADES, PRIORIDADES, DIFICULTADES, TIPOS_AYUDA, colorFilial } from './app.js';
+        import { exigirSesion, normalizarReporte, ordenarReportes, esc, $, $$, fmtFecha, hoyISO, toast, abrirModal, confirmar, mensajeError, marcarConexion, registrarSW, ESTADOS, TIPOS_PERSONA, contarPersonas, ESTADOS_ORACION, reducirImagen, puedeEditar, fmtDinero, pintarIconos, EDADES, PRIORIDADES, DIFICULTADES, TIPOS_AYUDA, PAGO_GASTO, colorFilial } from './app.js';
         import { pdfReporte, enviarWhatsApp, asistenciaEquipo, conteo, detalleHTML, cargarFotosEn } from './informes.js';
         import { encolarAviso, procesarAvisos, textoAviso, avisosActivos } from './avisos.js';
         marcarConexion(); registrarSW();
@@ -349,6 +350,7 @@
             $('#necesidades').appendChild(div);
             return div;
         }
+        $('#gPagadoPor').innerHTML = Object.entries(PAGO_GASTO).map(([k, t]) => `<option value="${k}">${t}</option>`).join('');
         $('#agregarNecesidad').addEventListener('click', () => { $('input', filaNecesidad()).focus(); });
         function filaAyuda(a = {}) {
             const div = document.createElement('div');
@@ -414,7 +416,7 @@
             const cp = contarPersonas(leerFilas($('#personas'), CAMPOS_PERSONA));
             $('#resumenPersonas').innerHTML = Object.entries(TIPOS_PERSONA).filter(([k]) => cp[k]).map(([k, t]) => `<span class="chip${k === 'acepto' ? ' si' : ''}">${cp[k]} · ${t}</span>`).join('');
             const gasto = decimal('gTransporte') + decimal('gAlimentacion') + decimal('gMateriales');
-            $('#balanceTxt').textContent = gasto ? `Gastos: ${fmtDinero(gasto)} · Ofrenda: ${fmtDinero(decimal('ofrenda'))} · Balance: ${fmtDinero(decimal('ofrenda') - gasto)}` : '';
+            $('#balanceTxt').textContent = gasto ? `Inversión del equipo en esta visita: ${fmtDinero(gasto)} · la pagó: ${PAGO_GASTO[form.elements.gPagadoPor.value].toLowerCase()}` : '';
             const cal = form.querySelector('input[name=calificacion]:checked')?.value;
             $('#calTxt').textContent = cal ? ['', 'Muy difícil', 'Regular', 'Buena', 'Muy buena', 'Excelente'][cal] : 'Toca las estrellas';
             // Bloques opcionales: una marca cuando ya tienen algo
@@ -454,11 +456,11 @@
         const KEY = `borrador-${grupoId}`;
         let editando = null;
         const CAMPOS = ['tipo', 'hombres', 'mujeres', 'jovenes', 'ninos', 'miembros', 'ofrenda', 'predicador', 'tema', 'cita', 'actividadRealizada', 'actividadProgramada', 'proximaFecha', 'visitasRealizadas', 'observaciones', 'testimonio',
-            'horaInicio', 'horaFin', 'lugar', 'gTransporte', 'gAlimentacion', 'gMateriales', 'mTratados', 'mBiblias', 'mFolletos', 'eBautismos', 'ePresentaciones', 'eOtro'];
+            'horaInicio', 'horaFin', 'lugar', 'gTransporte', 'gAlimentacion', 'gMateriales', 'gPagadoPor', 'mTratados', 'mBiblias', 'mFolletos', 'eBautismos', 'ePresentaciones', 'eOtro'];
         // Un reporte guardado tiene grupos de datos; el formulario los usa sueltos.
         const vacio0 = v => v ? v : '';
         const aplanar = r => ({ ...r, filial: r.filialId, ofrenda: r.ofrenda || '', miembros: r.miembros ?? 0,
-            gTransporte: vacio0(r.gastos?.transporte), gAlimentacion: vacio0(r.gastos?.alimentacion), gMateriales: vacio0(r.gastos?.materiales),
+            gTransporte: vacio0(r.gastos?.transporte), gAlimentacion: vacio0(r.gastos?.alimentacion), gMateriales: vacio0(r.gastos?.materiales), gPagadoPor: r.gastos?.pagadoPor || 'misioneros',
             mTratados: vacio0(r.material?.tratados), mBiblias: vacio0(r.material?.biblias), mFolletos: vacio0(r.material?.folletos),
             eBautismos: vacio0(r.eventos?.bautismos), ePresentaciones: vacio0(r.eventos?.presentaciones), eSantaCena: !!r.eventos?.santaCena, eOtro: r.eventos?.otro || '',
             dif: r.dificultades || [], calificacion: r.calificacion || '', adultosSinDesglose: r.conDesglose === false ? r.adultos : 0 });
@@ -566,7 +568,7 @@
             const reporte = {
                 fecha: d.fecha, tipo: d.tipo, hombres, mujeres, jovenes, adultos, ninos, total, ofrenda, miembros: Math.min(total, n('miembros')),
                 horaInicio: d.horaInicio || '', horaFin: d.horaFin || '', lugar: (d.lugar || '').trim(), ubicacion: d.ubicacion || null,
-                gastos: { transporte: dinero('gTransporte'), alimentacion: dinero('gAlimentacion'), materiales: dinero('gMateriales') },
+                gastos: { transporte: dinero('gTransporte'), alimentacion: dinero('gAlimentacion'), materiales: dinero('gMateriales'), pagadoPor: PAGO_GASTO[d.gPagadoPor] ? d.gPagadoPor : 'misioneros' },
                 material: { tratados: n('mTratados'), biblias: n('mBiblias'), folletos: n('mFolletos') },
                 eventos: { bautismos: n('eBautismos'), presentaciones: n('ePresentaciones'), santaCena: !!d.eSantaCena, otro: (d.eOtro || '').trim() },
                 ayuda: (d.ayuda || []).map(a => ({ beneficiario: a.beneficiario, tipo: a.tipo, detalle: a.detalle, valor: Math.max(0, Math.round((parseFloat(a.valor) || 0) * 100) / 100) })),

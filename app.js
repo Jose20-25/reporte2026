@@ -57,6 +57,7 @@ export const colorFilial = (config, id) => config.filiales.find(f => f.id === id
 export const EDADES = { nino: 'Niño', joven: 'Joven', adulto: 'Adulto', mayor: 'Adulto mayor' };
 export const PRIORIDADES = { alta: 'Urgente', media: 'Importante', baja: 'Puede esperar' };
 export const ESTADOS_NECESIDAD = { pendiente: 'Pendiente', proceso: 'En proceso', resuelta: 'Resuelta' };
+export const PAGO_GASTO = { misioneros: 'Los misioneros, de su bolsa', iglesia: 'La iglesia (fondo de misiones)', ofrenda: 'La ofrenda de la filial', varios: 'Entre varios' };
 export const TIPOS_AYUDA = { dinero: 'Ofrenda en dinero', viveres: 'Víveres', ropa: 'Ropa', medicina: 'Medicinas', otro: 'Otra ayuda' };
 export const DIFICULTADES = ['Lluvia o mal clima', 'Poca convocatoria', 'Transporte', 'Falta de equipo de sonido', 'Problemas en la comunidad'];
 const num = v => Math.max(0, Number(v) || 0);
@@ -85,8 +86,9 @@ export function normalizarReporte(r, config) {
     out.total = parseInt(r.total) || out.adultos + out.ninos;
     out.miembros = r.miembros === '' || r.miembros == null ? null : Math.min(out.total, num(r.miembros));
     out.visitantes = out.miembros === null ? null : out.total - out.miembros;
-    out.gastos = { transporte: num(r.gastos?.transporte), alimentacion: num(r.gastos?.alimentacion), materiales: num(r.gastos?.materiales) };
+    out.gastos = { transporte: num(r.gastos?.transporte), alimentacion: num(r.gastos?.alimentacion), materiales: num(r.gastos?.materiales), pagadoPor: PAGO_GASTO[r.gastos?.pagadoPor] ? r.gastos.pagadoPor : 'misioneros' };
     out.gastoTotal = Math.round((out.gastos.transporte + out.gastos.alimentacion + out.gastos.materiales) * 100) / 100;
+    out.inversionMisioneros = out.gastos.pagadoPor === 'misioneros' ? out.gastoTotal : 0;
     out.material = { tratados: num(r.material?.tratados), biblias: num(r.material?.biblias), folletos: num(r.material?.folletos) };
     out.eventos = { bautismos: num(r.eventos?.bautismos), presentaciones: num(r.eventos?.presentaciones), santaCena: !!r.eventos?.santaCena, otro: r.eventos?.otro || '' };
     out.ayuda = (Array.isArray(r.ayuda) ? r.ayuda : []).filter(a => a && a.beneficiario).map(a => ({ beneficiario: String(a.beneficiario), tipo: TIPOS_AYUDA[a.tipo] ? a.tipo : 'otro', detalle: a.detalle || '', valor: num(a.valor) }));
@@ -366,7 +368,7 @@ function crearBackendDemo() {
                 const fi = st.config.filiales.indexOf(f);
                 const extra = { hombres, mujeres, jovenes, miembros: Math.round((adultos + ninos) * (0.55 + ((gi + m) % 3) * 0.1)), horaInicio: '15:00', horaFin: m % 2 ? '17:30' : '17:00', lugar: ['Casa de la familia Hernández', 'Ermita de la comunidad', 'Patio de la hermana Rosa'][(gi + m) % 3],
                     ubicacion: { lat: Math.round((13.74 + fi * 0.06 + ((m * 7 + gi) % 5) * 0.004) * 1e5) / 1e5, lng: Math.round((-89.24 + fi * 0.08 + ((m * 3 + gi) % 5) * 0.005) * 1e5) / 1e5 },
-                    gastos: { transporte: 15 + ((gi + m) % 4) * 5, alimentacion: (m % 3) * 6, materiales: m % 2 ? 4.5 : 0 }, material: { tratados: 20 + ((gi + m) % 3) * 10, biblias: (m % 3 === 0) ? 2 : 0, folletos: 10 },
+                    gastos: { transporte: 15 + ((gi + m) % 4) * 5, alimentacion: (m % 3) * 6, materiales: m % 2 ? 4.5 : 0, pagadoPor: (gi + m) % 5 === 0 ? 'iglesia' : 'misioneros' }, material: { tratados: 20 + ((gi + m) % 3) * 10, biblias: (m % 3 === 0) ? 2 : 0, folletos: 10 },
                     eventos: { bautismos: m === 4 && gi === 1 ? 3 : 0, presentaciones: m === 2 ? 1 : 0, santaCena: m === 5, otro: '' },
                     ayuda: m >= 3 && fi === 0 ? [{ beneficiario: 'Hna. Marta López', tipo: 'viveres', detalle: '1 canasta: arroz, frijol, aceite y azúcar', valor: 25 }, { beneficiario: 'Familia Ramírez', tipo: 'dinero', detalle: 'Ofrenda que recogieron los hermanos para medicina', valor: 40 }] : m >= 3 && fi === 2 ? [{ beneficiario: 'Hno. José Pérez', tipo: 'ropa', detalle: 'Ropa y zapatos para los niños', valor: 0 }] : [],
                     necesidades: m >= 3 ? [[{ descripcion: 'Sillas plásticas para los asistentes', prioridad: 'media' }], [{ descripcion: 'Equipo de sonido (bocina y micrófono)', prioridad: 'alta' }], [{ descripcion: 'Láminas para reparar el techo de la ermita', prioridad: 'alta' }]][fi] : [],
