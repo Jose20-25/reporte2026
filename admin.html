@@ -20,6 +20,7 @@
         <nav class="pestanas inferior panel-nav" role="tablist" aria-label="Secciones del panel">
             <button role="tab" data-tab="resumen" aria-selected="true"><span data-ico="resumen"></span>Resumen</button>
             <button role="tab" data-tab="reportes" aria-selected="false"><span data-ico="reportes"></span>Reportes</button>
+            <button role="tab" data-tab="imprimir" aria-selected="false" data-sec><span data-ico="imprimir"></span>Imprimir</button>
             <button role="tab" data-tab="seguimiento" aria-selected="false"><span data-ico="seguimiento"></span>Seguimiento<i class="badge" id="tabSeguimiento" hidden></i></button>
             <button role="tab" data-tab="oracion" aria-selected="false"><span data-ico="oracion"></span>Oración<i class="badge" id="tabOracion" hidden></i></button>
             <button role="tab" data-tab="calendario" aria-selected="false" data-sec><span data-ico="calendario"></span>Calendario</button>
@@ -34,7 +35,7 @@
 
         <!-- Resumen -->
         <section id="tab-resumen" class="oculto">
-            <div class="cab-seccion"><div><h1 id="saludo">Resumen</h1><p id="saludoSub"></p></div></div>
+            <div class="cab-seccion"><div><h1 id="saludo">Resumen</h1><p id="saludoSub"></p></div><button class="btn btn-maiz" type="button" data-ir="imprimir"><span data-ico="imprimir"></span>Imprimir informes del mes</button></div>
             <div id="alertas"></div>
             <div class="panel ruta-panel">
                 <div class="cab-seccion" style="margin-bottom:6px"><div><h2>Ruta de la misión</h2><p class="pequeno">Días desde la última visita a cada filial.</p></div>
@@ -72,6 +73,27 @@
             <div class="panel" style="margin-top:18px">
                 <div class="cab-seccion"><div><h2>Últimos reportes</h2></div><button class="btn btn-sec btn-chico" data-ir="reportes">Ver todos</button></div>
                 <div id="ultimos" class="lista-rep"></div>
+            </div>
+        </section>
+
+        <!-- Imprimir informes -->
+        <section id="tab-imprimir" class="panel oculto">
+            <div class="cab-seccion"><div><h1>Imprimir informes</h1><p>Elige el mes y toca el informe. Se abre listo para imprimir o guardar como PDF.</p></div>
+                <label class="campo"><span>Mes</span><select id="mesImp"></select></label></div>
+            <p id="impInfo" class="imp-info"></p>
+            <h2 class="imp-titulo">Cada mes</h2>
+            <div class="tarjetas-imp">
+                <button type="button" class="tarj-imp destacada" data-imp="mes"><span data-ico="resumen"></span><b>Informe general del mes</b><small>Todas las filiales y grupos juntos: cifras y comparación con el mes anterior, a quiénes alcanzamos, inversión de los misioneros y ofrendas, ayuda a hermanos, personas nuevas, necesidades y oración.</small></button>
+                <button type="button" class="tarj-imp" data-imp="todos"><span data-ico="reportes"></span><b>Todos los reportes del mes</b><small>Cada visita completa, una tras otra, con sus firmas. Para archivar en la carpeta del mes.</small></button>
+                <button type="button" class="tarj-imp" data-imp="tabla"><span data-ico="asistencia"></span><b>Resumen en tabla</b><small>Una línea por visita con sus cifras principales, en pocas hojas.</small></button>
+                <button type="button" class="tarj-imp" data-imp="reco"><span data-ico="grupos"></span><b>Reconocimiento del mes</b><small>Diploma para el grupo con mejor trabajo.</small></button>
+                <button type="button" class="tarj-imp" data-imp="excel"><span data-ico="filtro"></span><b>Excel del mes</b><small>Todos los datos del mes en hojas de cálculo.</small></button>
+            </div>
+            <h2 class="imp-titulo">Cada trimestre y cada año</h2>
+            <div class="tarjetas-imp">
+                <button type="button" class="tarj-imp" data-imp="trimestre"><span data-ico="calendario"></span><b>Informe del trimestre</b><small id="impTri">Los tres meses del trimestre del mes elegido.</small></button>
+                <button type="button" class="tarj-imp" data-imp="anual"><span data-ico="resumen"></span><b>Informe del año</b><small id="impAnio">Mes a mes, filiales, grupos y seguimiento.</small></button>
+                <button type="button" class="tarj-imp" data-imp="finanzas"><span data-ico="seguimiento"></span><b>Inversión y ofrendas del año</b><small>Lo que invirtieron los misioneros y las ofrendas, por mes, filial y grupo, con firmas de tesorería.</small></button>
             </div>
         </section>
 
@@ -271,7 +293,7 @@
         api.borrarDatosAntiguos();
 
         // ---------------- Pestañas
-        const TABS = ['resumen', 'reportes', 'seguimiento', 'oracion', 'calendario', 'asistencia', 'grupos', 'filiales', 'usuarios', 'ajustes'];
+        const TABS = ['resumen', 'imprimir', 'reportes', 'seguimiento', 'oracion', 'calendario', 'asistencia', 'grupos', 'filiales', 'usuarios', 'ajustes'];
         function irA(tab) {
             if (!TABS.includes(tab)) tab = 'resumen';
             $$('.panel-nav [data-tab]').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === tab));
@@ -443,6 +465,9 @@
             const meses = [...new Set([ultimosMeses(1)[0], ...reportes.map(r => r.fecha.slice(0, 7))])].sort().reverse();
             mi.innerHTML = meses.map(m => `<option value="${m}">${esc(nombreMes(m, true))}</option>`).join('');
             mi.value = meses.includes(vm) ? vm : (delMes(meses[0]).length || !meses[1] ? meses[0] : meses[1]);
+            const mp = $('#mesImp'), vp = mp.value;
+            mp.innerHTML = mi.innerHTML; mp.value = meses.includes(vp) ? vp : mi.value;
+            infoImp();
         }
         function filtrados() {
             const q = $('#fBuscar').value.trim().toLowerCase(), g = $('#fGrupo').value, f = $('#fFilial').value, est = $('#fEstado').value, desde = $('#fDesde').value, hasta = $('#fHasta').value;
@@ -501,6 +526,36 @@
             b.disabled = false; b.textContent = 'Excel';
         });
         $('#expMensual').addEventListener('click', () => pdfMensual(reportes, config, $('#mesInforme').value, oraciones));
+        // Pestaña Imprimir: usa los mismos informes con el mes elegido aquí
+        function infoImp() {
+            const ym = $('#mesImp').value; if (!ym) return;
+            const mesT = nombreMes(ym, true).replace(/^./, x => x.toUpperCase());
+            const l = delMes(ym), grupos = new Set(l.map(r => r.grupoId)).size, q = Math.floor((Number(ym.slice(5, 7)) - 1) / 3);
+            $('#impInfo').innerHTML = l.length ? `<b>${esc(mesT)}:</b> ${l.length} ${l.length === 1 ? 'reporte' : 'reportes'} de ${grupos} ${grupos === 1 ? 'grupo' : 'grupos'}, ${l.reduce((s, r) => s + r.total, 0)} personas alcanzadas.` : `<b>${esc(mesT)}:</b> todavía no hay reportes este mes.`;
+            $('#impTri').textContent = `${['Enero a marzo', 'Abril a junio', 'Julio a septiembre', 'Octubre a diciembre'][q]} de ${ym.slice(0, 4)}.`;
+            $('#impAnio').textContent = `Enero a diciembre de ${ym.slice(0, 4)}: mes a mes, filiales, grupos y seguimiento.`;
+        }
+        $('#mesImp').addEventListener('change', infoImp);
+        $('#tab-imprimir').addEventListener('click', async e => {
+            const b = e.target.closest('[data-imp]'); if (!b) return;
+            const ym = $('#mesImp').value, l = delMes(ym).slice().sort((x, y) => x.fecha.localeCompare(y.fecha));
+            $('#mesInforme').value = ym;
+            const tipo = b.dataset.imp, porMes = ['mes', 'todos', 'tabla', 'reco', 'excel'];
+            if (porMes.includes(tipo) && !l.length) { toast(`No hay reportes en ${nombreMes(ym, true)}.`, 'error'); return; }
+            if (tipo === 'mes') $('#expMensual').click();
+            else if (tipo === 'todos') pdfConsolidado(l, config, nombreMes(ym, true), true);
+            else if (tipo === 'tabla') pdfConsolidado(l, config, nombreMes(ym, true));
+            else if (tipo === 'reco') $('#expReconocimiento').click();
+            else if (tipo === 'trimestre') $('#expTrimestre').click();
+            else if (tipo === 'anual') $('#expAnual').click();
+            else if (tipo === 'finanzas') $('#expFinanzas').click();
+            else if (tipo === 'excel') {
+                b.disabled = true;
+                const t = await excel(l, config, oraciones, `reportes-misioneros-${ym}.xlsx`);
+                if (t === 'csv') toast('Sin conexión: se descargó en formato CSV, que también abre en Excel.', 'aviso');
+                b.disabled = false;
+            }
+        });
         const cerrarMenuInf = () => { $('.menu-informes').open = false; };
         $('#expTrimestre').addEventListener('click', async () => {
             cerrarMenuInf(); const ym = $('#mesInforme').value;

@@ -675,3 +675,22 @@ html[data-tema="oscuro"] .leaflet-container { filter: brightness(.8) contrast(1.
 html[data-tema="oscuro"] dialog.modal { background: var(--papel); color: var(--tinta); }
 html[data-tema="oscuro"] dialog::backdrop { background: rgba(0,0,0,.6); }
 html[data-tema="oscuro"] .apilada-leyenda b, html[data-tema="oscuro"] .metas b { color: var(--tinta); }
+
+/* Pestaña Imprimir informes */
+.imp-info { margin: 4px 0 18px; padding: 12px 14px; border-radius: var(--r-s); background: var(--salvia); color: var(--tinta); }
+.imp-titulo { margin: 22px 0 10px; font-size: 1.1rem; }
+.tarjetas-imp { display: grid; gap: 12px; grid-template-columns: 1fr; }
+@media (min-width: 700px) { .tarjetas-imp { grid-template-columns: repeat(2, 1fr); } }
+@media (min-width: 1100px) { .tarjetas-imp { grid-template-columns: repeat(3, 1fr); } }
+.tarj-imp { display: grid; grid-template-columns: 40px 1fr; column-gap: 12px; row-gap: 4px; align-content: start; text-align: left; padding: 16px; border-radius: var(--r-m); border: 1.5px solid var(--linea); background: var(--papel); color: var(--tinta); cursor: pointer; font: inherit; min-height: 96px; }
+.tarj-imp:hover, .tarj-imp:focus-visible { border-color: var(--pino); background: var(--salvia); }
+.tarj-imp .ico { grid-row: 1 / 3; width: 40px; height: 40px; padding: 8px; border-radius: 10px; background: var(--salvia); color: var(--pino); box-sizing: border-box; }
+.tarj-imp b { color: var(--pino); font-size: 1.02rem; }
+.tarj-imp small { color: var(--gris); font-size: 13.5px; line-height: 1.4; }
+.tarj-imp.destacada { background: var(--pino); border-color: var(--pino); }
+.tarj-imp.destacada b, .tarj-imp.destacada small { color: #fff; }
+.tarj-imp.destacada small { opacity: .85; }
+.tarj-imp.destacada .ico { background: rgba(255,255,255,.15); color: #fff; }
+.tarj-imp:disabled { opacity: .6; cursor: progress; }
+#tab-resumen > .cab-seccion .btn .ico { width: 18px; height: 18px; margin-right: 6px; vertical-align: -3px; }
+.tarj-imp.destacada:hover, .tarj-imp.destacada:focus-visible { background: var(--pino); filter: brightness(1.12); }
