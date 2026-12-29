@@ -808,3 +808,4 @@ html[data-tema="oscuro"] .historia-cifras .principal { background: color-mix(in 
 .tarjeta .cab .insignia { width: 52px; height: 52px; }
 .ruta-nodo .ruta-txt b { display: inline-flex; align-items: center; }
 .fil-app { white-space: nowrap; font-weight: 700; } .fil-app .emblema { width: 16px; height: 16px; color: var(--fcn); vertical-align: -3px; margin-right: 5px; }
+html[data-tema="oscuro"] .seg input:checked + span.no { color: #2a0707; } html[data-tema="oscuro"] .seg input:checked + span.perm { color: #2a1d00; background: var(--perm); }

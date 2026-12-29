@@ -733,26 +733,28 @@ export function pdfReconocimiento(todos, config, ym, grupoId) {
     const mes = nombreMes(ym, true);
     const firmas = config.firmas || {};
     const html = `<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><base href="${esc(ORIGEN)}"><title>Reconocimiento ${esc(x.g.nombre)}</title>
-<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Bricolage+Grotesque:opsz,wght@12..96,500..800&display=swap" rel="stylesheet">
-<style>@page { size: letter landscape; margin: 0; } * { box-sizing: border-box; } body { margin: 0; font-family: "Atkinson Hyperlegible", Arial, sans-serif; color: #16261f; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-.barra { position: sticky; top: 0; display: flex; gap: 8px; justify-content: center; padding: 10px; background: #16261f; } .barra button { font: 600 14px system-ui; padding: 10px 18px; border: 0; border-radius: 8px; background: #e2b33c; cursor: pointer; } .barra .sec { background: #fff; }
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Chakra+Petch:wght@500;600;700&display=swap" rel="stylesheet">
+<style>@page { size: letter landscape; margin: 0; } * { box-sizing: border-box; } body { margin: 0; font-family: "Atkinson Hyperlegible", Arial, sans-serif; color: #0f1b2d; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.barra { position: sticky; top: 0; display: flex; gap: 8px; justify-content: center; padding: 10px; background: #070d1a; } .barra button { font: 600 14px system-ui; padding: 10px 18px; border: 0; border-radius: 8px; background: linear-gradient(135deg, #3EE6A0, #38D7F2); cursor: pointer; } .barra .sec { background: #fff; }
 .hoja { width: 279.4mm; height: 215.9mm; margin: 0 auto; padding: 14mm; background: #fbfcfa; }
-.marco { height: 100%; border: 2.5mm solid #1f3a2e; outline: 1mm solid #e2b33c; outline-offset: -5mm; padding: 16mm 22mm; display: grid; grid-template-rows: auto 1fr auto; text-align: center; position: relative; }
-.logos { display: flex; justify-content: space-between; align-items: center; } .logos img { width: 22mm; height: 22mm; object-fit: contain; } .logos p { margin: 0; font: 700 13pt "Chakra Petch"; color: #1f3a2e; }
+.marco { height: 100%; border: 2.5mm solid #0d1730; outline: 1mm solid var(--gc); outline-offset: -5mm; padding: 16mm 22mm; display: grid; grid-template-rows: auto 1fr auto; text-align: center; position: relative; }
+.logos { display: flex; justify-content: space-between; align-items: center; } .logos img { width: 22mm; height: 22mm; object-fit: contain; } .logos p { margin: 0; font: 700 13pt "Chakra Petch"; color: #0d1730; }
 .centro { display: grid; align-content: center; gap: 4mm; }
-.etq { font: 700 11pt "Atkinson Hyperlegible"; letter-spacing: .3em; color: #2f6b4f; margin: 0; }
-h1 { font: 800 40pt/1 "Chakra Petch"; color: #1f3a2e; margin: 0; }
-h2 { font: 700 26pt/1.1 "Chakra Petch"; color: #b8860b; margin: 2mm 0; }
+.etq { font: 600 12pt "Chakra Petch"; letter-spacing: .25em; color: var(--gc); margin: 0; } .insig { display: flex; justify-content: center; } .insig svg { width: 24mm; height: 24mm; }
+.marco::before, .marco::after { content: ''; position: absolute; width: 26mm; height: 26mm; border: 1.2mm solid var(--gc); } .marco::before { top: 7mm; left: 7mm; border-right: 0; border-bottom: 0; } .marco::after { bottom: 7mm; right: 7mm; border-left: 0; border-top: 0; }
+h1 { font: 800 40pt/1 "Chakra Petch"; color: #0d1730; margin: 0; }
+h2 { font: 700 24pt/1.1 "Chakra Petch"; color: var(--gc); margin: 2mm 0; }
 .motivo { font-size: 13pt; max-width: 190mm; margin: 0 auto; line-height: 1.5; }
-.datos { display: flex; justify-content: center; gap: 10mm; margin-top: 3mm; } .datos div { font-size: 10pt; color: #51635a; } .datos b { display: block; font: 800 20pt "Chakra Petch"; color: #1f3a2e; }
+.datos { display: flex; justify-content: center; gap: 10mm; margin-top: 3mm; } .datos div { font-size: 10pt; color: #51635a; } .datos b { display: block; font: 800 20pt "Chakra Petch"; color: #0d1730; }
 .firmas { display: flex; justify-content: space-around; gap: 20mm; } .firmas div { width: 70mm; } .firmas img { height: 16mm; max-width: 100%; object-fit: contain; display: block; margin: 0 auto -2mm; } .firmas .l { border-top: 1px solid #16261f; padding-top: 2mm; font-weight: 700; font-size: 10.5pt; } .firmas small { display: block; font-weight: 400; color: #51635a; }
 .cita { font-style: italic; color: #51635a; font-size: 10.5pt; margin-top: 2mm; }
 @media print { .barra { display: none; } .hoja { margin: 0; } }</style></head><body>
 <div class="barra"><button onclick="print()">Guardar como PDF o imprimir</button><button class="sec" onclick="close()">Cerrar</button></div>
-<div class="hoja"><div class="marco">
+<div class="hoja" style="--gc:${esc(colorGrupo(config, x.g.id))}"><div class="marco">
 <div class="logos"><img src="logo/Central.png" alt=""><p>${esc(config.ajustes.nombreIglesia)}<br><span style="font-weight:400;font-size:10pt;color:#51635a">Departamento de Misiones</span></p><img src="logo/Central.png" alt=""></div>
 <div class="centro">
-<p class="etq">RECONOCIMIENTO</p>
+<div class="insig">${insigniaGrupo(config, x.g.id, 90)}</div>
+<p class="etq">Reconocimiento</p>
 <h1>${esc(x.g.nombre)}</h1>
 <h2>${esc(x.g.lider)} y su equipo</h2>
 <p class="motivo">Por su fiel labor misionera durante ${esc(mes)}, llevando la Palabra a las filiales y cuidando a las familias que Dios añadió.</p>
