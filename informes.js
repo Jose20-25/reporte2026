@@ -1,5 +1,5 @@
 // Informes: PDF (por impresión del navegador), Excel (CSV) y resumen para WhatsApp.
-import { esc, fmtFecha, nombreMes, ESTADOS, gruposOrdenados, hoyISO, TIPOS_PERSONA, contarPersonas, ESTADOS_ORACION, fmtDinero, ESTADOS_SEGUIMIENTO, EDADES, PRIORIDADES, ESTADOS_NECESIDAD, claveNecesidad, TIPOS_AYUDA, PAGO_GASTO } from './app.js';
+import { esc, fmtFecha, nombreMes, ESTADOS, gruposOrdenados, hoyISO, TIPOS_PERSONA, contarPersonas, ESTADOS_ORACION, fmtDinero, ESTADOS_SEGUIMIENTO, EDADES, PRIORIDADES, ESTADOS_NECESIDAD, claveNecesidad, TIPOS_AYUDA, PAGO_GASTO, identidadFilial, emblemaSVG, patronURL, insigniaGrupo, colorGrupo } from './app.js';
 
 const ORIGEN = location.href.replace(/[^/]*$/, '');
 const conteo = equipo => equipo.reduce((c, m) => (c[m.estado] = (c[m.estado] || 0) + 1, c), { asistio: 0, falta: 0, permiso: 0 });
@@ -15,18 +15,18 @@ body { margin: 0; font: 10.5pt/1.45 "Atkinson Hyperlegible", "Segoe UI", Arial, 
 .membrete { display: grid; grid-template-columns: 58px 1fr 58px; gap: 14px; align-items: center; padding-bottom: 10px; border-bottom: 2.5px solid #2f6b4f; }
 .membrete img { width: 58px; height: 58px; object-fit: contain; }
 .membrete .centro { text-align: center; }
-.membrete .iglesia { font: 700 15pt/1.15 "Bricolage Grotesque", "Segoe UI", sans-serif; color: #1f3a2e; margin: 0; }
+.membrete .iglesia { font: 700 15pt/1.15 "Chakra Petch", "Segoe UI", sans-serif; color: #1f3a2e; margin: 0; }
 .membrete .sub { margin: 2px 0 0; color: #51635a; font-size: 9.5pt; }
-h1 { font: 700 17pt/1.2 "Bricolage Grotesque", "Segoe UI", sans-serif; margin: 16px 0 2px; color: #1f3a2e; }
+h1 { font: 700 17pt/1.2 "Chakra Petch", "Segoe UI", sans-serif; margin: 16px 0 2px; color: #1f3a2e; }
 .meta { color: #51635a; margin: 0 0 14px; }
-h2 { font: 700 11.5pt "Bricolage Grotesque", "Segoe UI", sans-serif; color: #2f6b4f; margin: 18px 0 6px; padding-bottom: 3px; border-bottom: 1px solid #d5ded8; }
+h2 { font: 700 11.5pt "Chakra Petch", "Segoe UI", sans-serif; color: #2f6b4f; margin: 18px 0 6px; padding-bottom: 3px; border-bottom: 1px solid #d5ded8; }
 table { width: 100%; border-collapse: collapse; }
 td, th { padding: 5px 8px; border: 1px solid #d5ded8; text-align: left; vertical-align: top; }
 th { background: #eef3ef; font-weight: 700; color: #1f3a2e; }
 .datos td:first-child { width: 34%; background: #f6f9f7; font-weight: 700; color: #33463d; }
 .cifras { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 6px 0; }
 .cifra { border: 1px solid #d5ded8; border-radius: 6px; padding: 8px 10px; }
-.cifra b { display: block; font: 700 18pt/1.1 "Bricolage Grotesque", sans-serif; color: #1f3a2e; }
+.cifra b { display: block; font: 700 18pt/1.1 "Chakra Petch", sans-serif; color: #1f3a2e; }
 .cifra span { color: #51635a; font-size: 9pt; }
 .cifra.total { background: #1f3a2e; border-color: #1f3a2e; }
 .cifra.total b, .cifra.total span { color: #fff; }
@@ -130,7 +130,7 @@ ul.necesidades .alta { color: #9b2c20; font-weight: 700; }
 .hoja .vacio-lista { margin: 2px 0 0; }
 .hoja .extras { margin: 4px 0 0; }
 .hoja h2 { margin: 7px 0 3px; }
-.firmas .espacio { height: 12mm; }
+.firmas .espacio { height: 11mm; }
 .hoja .textos .texto { padding: 3px 8px; font-size: 8.8pt; }
 .hoja table.equipo td { font-size: 8.5pt; line-height: 1.25; }
 .hoja .cifras.ocho { margin-bottom: 2px; }
@@ -142,8 +142,50 @@ ul.necesidades .alta { color: #9b2c20; font-weight: 700; }
 .mosaico img:first-child { grid-row: span 2; }
 .mosaico.uno { grid-template-columns: 1fr; grid-auto-rows: 200px; }
 .mosaico.uno img:first-child { grid-row: auto; }
-@media print { .cifras.ocho { grid-template-columns: repeat(8, 1fr); } .extras { grid-template-columns: repeat(4, 1fr); } }
+@media print { .cifras.ocho { grid-template-columns: repeat(8, 1fr); } .extras { grid-template-columns: repeat(4, 1fr); } .hoja .extras .extra { min-width: 14%; } }
 @media (max-width: 640px) { .cifras.ocho { grid-template-columns: repeat(4, 1fr); } .cifras.ocho .cifra.ancha { grid-column: span 2; } .extras { grid-template-columns: 1fr 1fr; } }
+/* ---- Estilo "Noche con luces" adaptado al papel: hoja blanca, tinta azul noche y acentos de luz ---- */
+body { color: #0f1b2d; }
+.barra { background: #070d1a; }
+.barra button { background: linear-gradient(135deg, #3EE6A0, #38D7F2); color: #03131a; }
+.membrete { border-bottom: 0; position: relative; padding-bottom: 9px; }
+.membrete::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 2.5px; background: linear-gradient(90deg, #0d1730, #0B8A5C 55%, #38D7F2); border-radius: 2px; }
+.membrete .iglesia, h1 { color: #0d1730; letter-spacing: .01em; }
+h2 { color: #0d1730; border-bottom: 1px solid #d3dbe5; display: flex; align-items: baseline; gap: 6px; }
+h2::before { content: ''; flex: none; width: 7px; height: 7px; background: var(--fc, #0B8A5C); transform: rotate(45deg) translateY(-1px); }
+h2 small { margin-left: 2px; }
+th { background: #eef2f7; color: #0d1730; }
+td, th, .cifra, .ficha, .extra { border-color: #d3dbe5; }
+.cifra b { color: #0d1730; }
+.cifra.total { background: #0d1730; border-color: #0d1730; position: relative; overflow: hidden; }
+.cifra.total::after { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: var(--fc, #3EE6A0); }
+.cifra.total b { color: #fff; }
+.extra b, .ficha dt { color: #4a5d78; }
+.texto { border-left-color: var(--fc, #0B8A5C); background: #f4f7fa; }
+.barra-pct i { background: var(--fc, #0B8A5C); }
+.datos td:first-child { background: #f4f7fa; color: #24324a; }
+/* Encabezado propio de cada filial */
+.hoja .extras { display: flex; flex-wrap: wrap; } .hoja .extras .extra { flex-basis: 0; min-width: 14%; }
+@media (max-width: 640px) { .hoja .extras .extra { min-width: 45%; } }
+.enc-filial { position: relative; display: grid; grid-template-columns: auto 1fr auto; gap: 12px; align-items: center; padding: 7px 14px 7px 10px; margin: 0 0 8px; background-color: color-mix(in srgb, var(--fc) 13%, #fff); background-image: var(--pat); border: 1.5px solid color-mix(in srgb, var(--fc) 60%, #fff); border-bottom: 3px solid var(--fc); clip-path: polygon(0 0, calc(100% - 16px) 0, 100% 16px, 100% 100%, 16px 100%, 0 calc(100% - 16px)); }
+.enc-filial .logo { width: 50px; height: 50px; border-radius: 50%; object-fit: contain; background: #fff; box-shadow: 0 0 0 2px var(--fc); }
+.enc-filial .mini { font-size: 8.5pt; color: #4a5d78; margin: 0; display: flex; align-items: center; gap: 6px; }
+.enc-filial .mini img { width: 16px; height: 16px; }
+.enc-filial h1 { margin: 0; font-size: 18pt; line-height: 1.02; display: flex; align-items: center; gap: 8px; color: #0d1730; }
+.enc-filial h1 .emblema { width: 22px; height: 22px; color: var(--fc); flex: none; }
+.enc-filial .tipo { margin: 1px 0 0; font-size: 9pt; color: #24324a; }
+.enc-filial .der { display: flex; align-items: center; gap: 10px; text-align: right; }
+.grupo-chip { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px 3px 4px; border-radius: 99px; background: #fff; border: 1.5px solid var(--gc); font-size: 9pt; line-height: 1.15; text-align: left; }
+.grupo-chip b { color: #0d1730; display: block; font-family: "Chakra Petch", sans-serif; }
+.grupo-chip small { color: #4a5d78; }
+.enc-filial .folio { font-size: 8.5pt; }
+.pie-filial { height: 5px; margin: 6px 0 0; background-image: var(--pat); background-color: color-mix(in srgb, var(--fc) 10%, #fff); border-top: 1.5px solid var(--fc); }
+.gru-tag { display: inline-flex; align-items: center; gap: 6px; } .gru-tag small { color: #4a5d78; }
+.fil-tag { display: inline-flex; align-items: center; gap: 5px; font-weight: 700; }
+.fil-tag .emblema { width: 14px; height: 14px; color: var(--fc); }
+.fil-tag::before { content: ''; width: 4px; height: 13px; border-radius: 2px; background: var(--fc); }
+.enc-filial .chispa span { display: none; }
+.enc-filial .chispa svg { height: 34px; width: auto; }
 `;
 
 const cssTexto = t => String(t ?? '').replace(/[\\"]/g, ' ').replace(/[\r\n<>]/g, ' ');
@@ -151,7 +193,7 @@ const cssTexto = t => String(t ?? '').replace(/[\\"]/g, ' ').replace(/[\r\n<>]/g
 function documento(titulo, cuerpo, ajustes) {
     return `<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><base href="${esc(ORIGEN)}">
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(titulo)}</title>
-<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Bricolage+Grotesque:opsz,wght@12..96,700&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Chakra+Petch:wght@500;600;700&display=swap" rel="stylesheet">
 <style>${ESTILO}@page { @bottom-left { content: "${cssTexto(ajustes.nombreIglesia + ' · Generado el ' + fmtFecha(hoyISO(), true))}"; font: 8pt Arial, sans-serif; color: #8a9a92; } }</style></head><body>
 <div class="barra"><button onclick="print()">Guardar como PDF o imprimir</button><button class="sec" onclick="close()">Cerrar</button></div>
 <main class="hoja">${cuerpo}
@@ -173,6 +215,22 @@ const membrete = (ajustes, subtitulo, logoDerecha) => `<header class="membrete">
     <div class="centro"><p class="iglesia">${esc(ajustes.nombreIglesia)}</p><p class="sub">${esc(subtitulo)}</p></div>
     <img src="${esc(logoDerecha || 'logo/Central.png')}" alt="">
 </header>`;
+
+// Encabezado de la filial (color, patrón, emblema y logo) con la insignia del grupo.
+function encabezadoFilial(config, filialId, titulo, sub, derecha = '') {
+    const d = identidadFilial(config, filialId);
+    return `<header class="enc-filial" style="--fc:${esc(d.color)};--pat:${patronURL(d.patron, d.color, .32)}">
+  <img class="logo" src="${esc(d.logo || 'logo/Central.png')}" alt="">
+  <div><p class="mini"><img src="logo/Central.png" alt="">${esc(config.ajustes.nombreIglesia)} · Departamento de Misiones</p>
+  <h1>${emblemaSVG(d.emblema, 26, 1.8)}${esc(titulo)}</h1><p class="tipo">${sub}</p></div>
+  <div class="der">${derecha}</div>
+</header>`;
+}
+const chipGrupo = (config, grupoId, nombre, lider) => config.grupos[grupoId]
+    ? `<span class="grupo-chip" style="--gc:${esc(colorGrupo(config, grupoId))}">${insigniaGrupo(config, grupoId, 26)}<span><b>${esc(nombre)}</b><small>${esc(lider)}</small></span></span>` : '';
+const pieFilial = (config, filialId) => { const d = identidadFilial(config, filialId); return `<div class="pie-filial" style="--fc:${esc(d.color)};--pat:${patronURL(d.patron, d.color, .45)}"></div>`; };
+export const etiquetaGrupo = (config, g) => `<span class="gru-tag">${insigniaGrupo(config, g.id, 18)}<span>${esc(g.nombre)} <small>· ${esc(g.lider)}</small></span></span>`;
+export const etiquetaFilial = (config, f) => { const d = identidadFilial(config, f); return `<span class="fil-tag" style="--fc:${esc(d.color)}">${emblemaSVG(d.emblema, 14, 2)}${esc(f.mision)}</span>`; };
 
 const parrafo = t => t && String(t).trim() ? `<p class="texto">${esc(t)}</p>` : '<p class="texto vacio">Sin información registrada.</p>';
 
@@ -197,7 +255,7 @@ function chispa(r, historial, color) {
     const max = Math.max(1, ...lista.map(x => x.total)), W = 120, H = 34, bw = W / lista.length;
     return `<div class="chispa"><svg width="${W}" height="${H + 10}" viewBox="0 0 ${W} ${H + 10}" aria-hidden="true">${lista.map((x, i) => {
         const h = Math.max(2, Math.round(H * x.total / max));
-        return `<rect x="${i * bw + 2}" y="${H - h}" width="${bw - 4}" height="${h}" rx="2" fill="${x === r ? color : '#c9d6cd'}"/><text x="${i * bw + bw / 2}" y="${H + 9}" font-size="7" text-anchor="middle" fill="#51635a">${x.total}</text>`;
+        return `<rect x="${i * bw + 2}" y="${H - h}" width="${bw - 4}" height="${h}" rx="2" fill="${x === r ? color : '#cfd8e3'}"/><text x="${i * bw + bw / 2}" y="${H + 9}" font-size="7" text-anchor="middle" fill="#51635a">${x.total}</text>`;
     }).join('')}</svg><span>Asistencia en las últimas ${lista.length} visitas</span></div>`;
 }
 function extrasReporte(r) {
@@ -211,7 +269,8 @@ function extrasReporte(r) {
     if (r.ayuda.length) cajas.push(`<div class="extra"><b>Ayuda a hermanos</b>${esc(r.ayuda.map(a => `${a.beneficiario}: ${a.detalle || TIPOS_AYUDA[a.tipo]}${a.valor ? ' (' + fmtDinero(a.valor) + ')' : ''}`).join('; '))}</div>`);
     if (ev.length) cajas.push(`<div class="extra"><b>Eventos especiales</b>${esc(ev.join(', '))}</div>`);
     if (r.calificacion || r.dificultades.length) cajas.push(`<div class="extra"><b>Cómo estuvo</b>${estrellas(r.calificacion)}${r.dificultades.length ? `<br>${esc(r.dificultades.join(', '))}` : ''}</div>`);
-    return cajas.length ? `<div class="extras evitar">${cajas.join('')}</div>` : '';
+    const ancho = c => Math.min(3, Math.max(1, Math.round(c.replace(/<[^>]+>/g, '').length / 55)));
+    return cajas.length ? `<div class="extras evitar">${cajas.map(c => c.replace('<div class="extra"', `<div class="extra" style="flex-grow:${ancho(c)}"`)).join('')}</div>` : '';
 }
 
 function cuerpoReporte(r, config, fotos = [], historial = []) {
@@ -223,7 +282,7 @@ function cuerpoReporte(r, config, fotos = [], historial = []) {
     const pastor = r.pastorFilial || filial.pastor || '';
     const firmas = config.firmas || {};
     const dato = (t, v) => v ? `<div><dt>${t}</dt><dd>${esc(v)}</dd></div>` : '';
-    const color = filial.color || '#2f6b4f';
+    const color = identidadFilial(config, filial).color;
     const textos = [['Testimonio destacado', r.testimonio], ['Actividad realizada', r.actividadRealizada], ['Próxima actividad', [r.proximaFecha ? fmtFecha(r.proximaFecha, true) : '', r.actividadProgramada].filter(Boolean).join(' · ')],
         ['Visitas realizadas a hermanos', r.visitasRealizadas], ['Hermanos enfermos y peticiones de oración', textoOracion(r)], ['Observaciones', r.observaciones],
         ['Necesidades de la filial', r.necesidades.length ? r.necesidades : '']];
@@ -234,12 +293,8 @@ function cuerpoReporte(r, config, fotos = [], historial = []) {
     const cifraDesglose = r.conDesglose
         ? `<div class="cifra"><b>${r.hombres}</b><span>Hombres</span></div><div class="cifra"><b>${r.mujeres}</b><span>Mujeres</span></div><div class="cifra"><b>${r.jovenes}</b><span>Jóvenes</span></div>`
         : `<div class="cifra ancha"><b>${r.adultos}</b><span>Adultos</span></div>`;
-    return `<div class="banda" style="--fc:${esc(color)}"></div>${membrete(config.ajustes, 'Departamento de Misiones', filial.logo)}
-<div class="titulo tres">
-  <div><h1>Informe de visita misionera</h1><p class="meta">Filial ${esc(r.mision)} · ${esc(fmtFecha(r.fecha, true))}</p></div>
-  ${chispa(r, historial, color)}
-  <div class="folio">${r.id ? `Folio <b>${esc(String(r.id).slice(0, 6).toUpperCase())}</b>` : ''}${r.revision ? `<span class="sello-rev">Revisado</span>` : ''}</div>
-</div>
+    return `<div class="rep-filial" style="--fc:${esc(color)}">${encabezadoFilial(config, r.filialId, r.mision, `Informe de visita misionera · <b>${esc(fmtFecha(r.fecha, true))}</b>${r.id ? ` · Folio <b>${esc(String(r.id).slice(0, 6).toUpperCase())}</b>` : ''}${r.revision ? ` <span class="sello-rev">Revisado</span>` : ''}`,
+        `${chispa(r, historial, color)}${chipGrupo(config, r.grupoId, grupo.nombre || r.grupo, r.lider)}`)}
 <dl class="ficha evitar">
   ${dato('Grupo misionero', r.grupo)}${dato('Encargado', r.lider)}${dato('Filial visitada', r.mision)}${dato('Pastor encargado', pastor || '—')}
   ${dato('Actividad', r.tipo)}${dato('Predicador', r.predicador)}${dato('Tema', r.tema)}${dato('Cita bíblica', r.cita)}
@@ -267,8 +322,8 @@ ${r.revision?.comentario ? `<div class="evitar"><h2>Comentario del administrador
 <div class="firma"><div class="espacio">${imgFirma(firmas.grupos?.[r.grupoId])}</div><div class="linea">${esc(r.lider)}<small>Encargado del ${esc(grupo.nombre || r.grupo)}</small></div><p class="fecha-firma">Fecha: ____________________</p></div>
 <div class="firma"><div class="espacio">${imgFirma(filial.firma)}</div><div class="linea">${esc(pastor) || '&nbsp;'}<small>Pastor encargado</small></div><p class="fecha-firma">Fecha: ____________________</p></div>
 <div class="firma"><div class="espacio">${imgFirma(firmas.pastorGeneral?.img)}</div><div class="linea">${esc(firmas.pastorGeneral?.nombre) || '&nbsp;'}<small>Recibido por: Pastor General</small></div><p class="fecha-firma">Fecha: ____________________</p></div>
-</div></div>
-${fotos.length ? `<div class="evitar anexo"><h2>Anexo: fotos de la actividad</h2><div class="mosaico${fotos.length === 1 ? ' uno' : ''}">${fotos.map(f => `<img src="${f}" alt="">`).join('')}</div></div>` : ''}`;
+</div>${pieFilial(config, r.filialId)}</div>
+${fotos.length ? `<div class="evitar anexo"><h2>Anexo: fotos de la actividad</h2><div class="mosaico${fotos.length === 1 ? ' uno' : ''}">${fotos.map(f => `<img src="${f}" alt="">`).join('')}</div></div>` : ''}</div>`;
 }
 
 export function pdfReporte(r, config, fotos = [], historial = []) {
@@ -522,12 +577,12 @@ export function pdfMensual(todos, config, ym, oracion = []) {
     const delMes = todos.filter(r => r.fecha.startsWith(ym));
     const previo = todos.filter(r => r.fecha.startsWith(ant));
     const A = cifrasDe(delMes), B = cifrasDe(previo);
-    const fila = (nombre, a, b, extra = '') => `<tr><td>${esc(nombre)}</td><td class="num">${a.n}</td><td class="num">${a.total}</td><td>${delta(a.total, b.total)}</td><td class="num">${a.nuevos}</td><td class="num">${a.decisiones}</td><td class="num">${esc(fmtDinero(a.ofrenda))}</td>${extra}</tr>`;
-    const porFilial = config.filiales.map(f => fila(f.mision, cifrasDe(delMes.filter(r => r.filialId === f.id)), cifrasDe(previo.filter(r => r.filialId === f.id)))).join('');
+    const fila = (nombre, a, b, extra = '') => `<tr><td>${typeof nombre === 'object' ? (nombre.lider !== undefined ? etiquetaGrupo(config, nombre) : etiquetaFilial(config, nombre)) : esc(nombre)}</td><td class="num">${a.n}</td><td class="num">${a.total}</td><td>${delta(a.total, b.total)}</td><td class="num">${a.nuevos}</td><td class="num">${a.decisiones}</td><td class="num">${esc(fmtDinero(a.ofrenda))}</td>${extra}</tr>`;
+    const porFilial = config.filiales.map(f => fila(f, cifrasDe(delMes.filter(r => r.filialId === f.id)), cifrasDe(previo.filter(r => r.filialId === f.id)))).join('');
     const porGrupo = gruposOrdenados(config).map(g => {
         const rs = delMes.filter(r => r.grupoId === g.id);
         const eq = rs.reduce((a, r) => { const c = conteo(r.equipo); a.si += c.asistio; a.n += r.equipo.length; return a; }, { si: 0, n: 0 });
-        return fila(`${g.nombre} · ${g.lider}`, cifrasDe(rs), cifrasDe(previo.filter(r => r.grupoId === g.id)), `<td class="num">${eq.n ? Math.round(100 * eq.si / eq.n) + '%' : '—'}</td>`);
+        return fila(g, cifrasDe(rs), cifrasDe(previo.filter(r => r.grupoId === g.id)), `<td class="num">${eq.n ? Math.round(100 * eq.si / eq.n) + '%' : '—'}</td>`);
     }).join('');
     const sinReporte = gruposOrdenados(config).filter(g => !delMes.some(r => r.grupoId === g.id));
     const personas = delMes.flatMap(r => r.personas.map(p => ({ ...p, mision: r.mision, fecha: r.fecha })));
@@ -566,12 +621,12 @@ function informePeriodo(todos, config, { meses, mesesPrevios, titulo, etiqueta, 
     const hayPrevio = previo.length > 0;
     const filaMes = meses.map(m => ({ m, c: cifrasDe(delPeriodo.filter(r => r.fecha.startsWith(m))) }));
     const maxMes = Math.max(1, ...filaMes.map(x => x.c.total));
-    const fila = (nombre, a, extra = '') => `<tr><td>${esc(nombre)}</td><td class="num">${a.n}</td><td class="num">${a.total}</td><td class="num">${a.nuevos}</td><td class="num">${a.decisiones}</td><td class="num">${esc(fmtDinero(a.ofrenda))}</td>${extra}</tr>`;
-    const porFilial = config.filiales.map(f => fila(f.mision, cifrasDe(delPeriodo.filter(r => r.filialId === f.id)))).join('');
+    const fila = (nombre, a, extra = '') => `<tr><td>${typeof nombre === 'object' ? (nombre.lider !== undefined ? etiquetaGrupo(config, nombre) : etiquetaFilial(config, nombre)) : esc(nombre)}</td><td class="num">${a.n}</td><td class="num">${a.total}</td><td class="num">${a.nuevos}</td><td class="num">${a.decisiones}</td><td class="num">${esc(fmtDinero(a.ofrenda))}</td>${extra}</tr>`;
+    const porFilial = config.filiales.map(f => fila(f, cifrasDe(delPeriodo.filter(r => r.filialId === f.id)))).join('');
     const porGrupo = gruposOrdenados(config).map(g => {
         const rs = delPeriodo.filter(r => r.grupoId === g.id);
         const eq = rs.reduce((a, r) => { const c = conteo(r.equipo); a.si += c.asistio; a.n += r.equipo.length; return a; }, { si: 0, n: 0 });
-        return fila(`${g.nombre} · ${g.lider}`, cifrasDe(rs), `<td class="num">${eq.n ? Math.round(100 * eq.si / eq.n) + '%' : '—'}</td>`);
+        return fila(g, cifrasDe(rs), `<td class="num">${eq.n ? Math.round(100 * eq.si / eq.n) + '%' : '—'}</td>`);
     }).join('');
     const seg = seguimiento.filter(x => meses.includes(x.r.fecha.slice(0, 7)));
     const cuentaSeg = Object.keys(ESTADOS_SEGUIMIENTO).map(k => [ESTADOS_SEGUIMIENTO[k], seg.filter(x => x.estado === k).length]);
@@ -613,7 +668,7 @@ export function pdfTrimestre(todos, config, ym, seguimiento = []) {
 export function pdfFinanzas(todos, config, anio) {
     const lista = todos.filter(r => r.fecha.startsWith(anio));
     const meses = mesesDe(anio, 1, 12);
-    const fila = (nombre, rs) => { const c = cifrasDe(rs); return `<tr><td>${esc(nombre)}</td><td class="num">${c.n}</td><td class="num">${esc(fmtDinero(c.transporte))}</td><td class="num">${esc(fmtDinero(c.alimentacion))}</td><td class="num">${esc(fmtDinero(c.materiales))}</td><td class="num"><b>${esc(fmtDinero(c.gastos))}</b></td><td class="num">${esc(fmtDinero(c.invMisioneros))}</td><td class="num">${esc(fmtDinero(c.ofrenda))}</td></tr>`; };
+    const fila = (nombre, rs) => { const c = cifrasDe(rs); return `<tr><td>${typeof nombre === 'object' ? (nombre.lider !== undefined ? etiquetaGrupo(config, nombre) : etiquetaFilial(config, nombre)) : esc(nombre)}</td><td class="num">${c.n}</td><td class="num">${esc(fmtDinero(c.transporte))}</td><td class="num">${esc(fmtDinero(c.alimentacion))}</td><td class="num">${esc(fmtDinero(c.materiales))}</td><td class="num"><b>${esc(fmtDinero(c.gastos))}</b></td><td class="num">${esc(fmtDinero(c.invMisioneros))}</td><td class="num">${esc(fmtDinero(c.ofrenda))}</td></tr>`; };
     const cab = primera => `<thead><tr><th>${primera}</th><th class="num">Visitas</th><th class="num">Gasolina</th><th class="num">Alimentos</th><th class="num">Materiales</th><th class="num">Inversión</th><th class="num">De los misioneros</th><th class="num">Ofrendas</th></tr></thead>`;
     const T = cifrasDe(lista);
     const cuerpo = `${membrete(config.ajustes, 'Departamento de Misiones · Tesorería')}
@@ -626,8 +681,8 @@ export function pdfFinanzas(todos, config, anio) {
 <div class="cifra"><b>${esc(fmtDinero(T.ofrenda))}</b><span>Ofrendas recogidas</span></div>
 </div>
 <div class="evitar"><h2>Mes a mes</h2><table>${cab('Mes')}<tbody>${meses.map(m => fila(nombreMes(m, true).split(' ')[0].replace(/^./, x => x.toUpperCase()), lista.filter(r => r.fecha.startsWith(m)))).join('')}${fila('Total', lista).replace('<tr>', '<tr style="font-weight:700;background:#eef3ef">')}</tbody></table></div>
-<div class="evitar"><h2>Por filial</h2><table>${cab('Filial')}<tbody>${config.filiales.map(f => fila(f.mision, lista.filter(r => r.filialId === f.id))).join('')}</tbody></table></div>
-<div class="evitar"><h2>Por grupo misionero</h2><table>${cab('Grupo')}<tbody>${gruposOrdenados(config).map(g => fila(`${g.nombre} · ${g.lider}`, lista.filter(r => r.grupoId === g.id))).join('')}</tbody></table></div>
+<div class="evitar"><h2>Por filial</h2><table>${cab('Filial')}<tbody>${config.filiales.map(f => fila(f, lista.filter(r => r.filialId === f.id))).join('')}</tbody></table></div>
+<div class="evitar"><h2>Por grupo misionero</h2><table>${cab('Grupo')}<tbody>${gruposOrdenados(config).map(g => fila(g, lista.filter(r => r.grupoId === g.id))).join('')}</tbody></table></div>
 ${T.ayudados ? `<div class="evitar"><h2>Ayuda a hermanos <small>· aparte de las ofrendas y los gastos</small></h2><table><thead><tr><th>Filial</th><th class="num">Entregas</th><th class="num">Valor</th></tr></thead><tbody>${config.filiales.map(f => { const c = cifrasDe(lista.filter(r => r.filialId === f.id)); return c.ayudados ? `<tr><td>${esc(f.mision)}</td><td class="num">${c.ayudados}</td><td class="num">${esc(fmtDinero(c.ayudaValor))}</td></tr>` : ''; }).join('')}<tr style="font-weight:700;background:#eef3ef"><td>Total</td><td class="num">${T.ayudados}</td><td class="num">${esc(fmtDinero(T.ayudaValor))}</td></tr></tbody></table></div>` : ''}
 <p class="meta">Los reportes anteriores al registro de gastos solo cuentan su ofrenda. Si el reporte no dice quién pagó, se cuenta como pagado por los misioneros.</p>
 <div class="evitar bloque-firmas" style="margin-top:30px"><div class="firmas"><div class="firma"><div class="espacio"></div><div class="linea">&nbsp;<small>Tesorero</small></div></div><div class="firma"><div class="espacio"></div><div class="linea">&nbsp;<small>Coordinador de misiones</small></div></div><div class="firma"><div class="espacio"></div><div class="linea">${esc(config.firmas?.pastorGeneral?.nombre || '') || '&nbsp;'}<small>Pastor General</small></div></div></div></div>`;
@@ -643,11 +698,10 @@ export function pdfFicha(todos, config, filialId, seguimiento = []) {
     const A = cifrasDe(anio);
     const meses = Array.from({ length: 12 }, (_, i) => { const d = new Date(Number(hoy.slice(0, 4)), Number(hoy.slice(5, 7)) - 12 + i, 1); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; });
     const porMes = meses.map(m => cifrasDe(lista.filter(r => r.fecha.startsWith(m))).total), max = Math.max(1, ...porMes);
-    const color = f.color || '#2f6b4f';
+    const color = identidadFilial(config, f).color;
     const seg = seguimiento.filter(x => x.r.filialId === filialId);
     const prox = lista.filter(r => r.proximaFecha >= hoy).sort((a, b) => a.proximaFecha.localeCompare(b.proximaFecha))[0];
-    const cuerpo = `<div class="banda" style="--fc:${esc(color)}"></div>${membrete(config.ajustes, 'Departamento de Misiones', f.logo)}
-<h1>Ficha de la filial ${esc(f.mision)}</h1>
+    const cuerpo = `<div style="--fc:${esc(identidadFilial(config, f).color)}">${encabezadoFilial(config, f, f.mision, 'Ficha de la filial')}
 <p class="meta">Pastor encargado: <b>${esc(f.pastor || 'sin asignar')}</b>${f.descripcion ? ' · ' + esc(f.descripcion) : ''}${prox ? ` · Próxima visita: <b>${esc(fmtFecha(prox.proximaFecha, true))}</b> (${esc(prox.grupo)})` : ''}</p>
 <div class="cifras evitar">
 <div class="cifra"><b>${A.n}</b><span>Visitas en 12 meses${f.metaVisitas ? ` · meta ${f.metaVisitas * 12}` : ''}</span></div>
@@ -684,13 +738,13 @@ export function pdfReconocimiento(todos, config, ym, grupoId) {
 .barra { position: sticky; top: 0; display: flex; gap: 8px; justify-content: center; padding: 10px; background: #16261f; } .barra button { font: 600 14px system-ui; padding: 10px 18px; border: 0; border-radius: 8px; background: #e2b33c; cursor: pointer; } .barra .sec { background: #fff; }
 .hoja { width: 279.4mm; height: 215.9mm; margin: 0 auto; padding: 14mm; background: #fbfcfa; }
 .marco { height: 100%; border: 2.5mm solid #1f3a2e; outline: 1mm solid #e2b33c; outline-offset: -5mm; padding: 16mm 22mm; display: grid; grid-template-rows: auto 1fr auto; text-align: center; position: relative; }
-.logos { display: flex; justify-content: space-between; align-items: center; } .logos img { width: 22mm; height: 22mm; object-fit: contain; } .logos p { margin: 0; font: 700 13pt "Bricolage Grotesque"; color: #1f3a2e; }
+.logos { display: flex; justify-content: space-between; align-items: center; } .logos img { width: 22mm; height: 22mm; object-fit: contain; } .logos p { margin: 0; font: 700 13pt "Chakra Petch"; color: #1f3a2e; }
 .centro { display: grid; align-content: center; gap: 4mm; }
 .etq { font: 700 11pt "Atkinson Hyperlegible"; letter-spacing: .3em; color: #2f6b4f; margin: 0; }
-h1 { font: 800 40pt/1 "Bricolage Grotesque"; color: #1f3a2e; margin: 0; }
-h2 { font: 700 26pt/1.1 "Bricolage Grotesque"; color: #b8860b; margin: 2mm 0; }
+h1 { font: 800 40pt/1 "Chakra Petch"; color: #1f3a2e; margin: 0; }
+h2 { font: 700 26pt/1.1 "Chakra Petch"; color: #b8860b; margin: 2mm 0; }
 .motivo { font-size: 13pt; max-width: 190mm; margin: 0 auto; line-height: 1.5; }
-.datos { display: flex; justify-content: center; gap: 10mm; margin-top: 3mm; } .datos div { font-size: 10pt; color: #51635a; } .datos b { display: block; font: 800 20pt "Bricolage Grotesque"; color: #1f3a2e; }
+.datos { display: flex; justify-content: center; gap: 10mm; margin-top: 3mm; } .datos div { font-size: 10pt; color: #51635a; } .datos b { display: block; font: 800 20pt "Chakra Petch"; color: #1f3a2e; }
 .firmas { display: flex; justify-content: space-around; gap: 20mm; } .firmas div { width: 70mm; } .firmas img { height: 16mm; max-width: 100%; object-fit: contain; display: block; margin: 0 auto -2mm; } .firmas .l { border-top: 1px solid #16261f; padding-top: 2mm; font-weight: 700; font-size: 10.5pt; } .firmas small { display: block; font-weight: 400; color: #51635a; }
 .cita { font-style: italic; color: #51635a; font-size: 10.5pt; margin-top: 2mm; }
 @media print { .barra { display: none; } .hoja { margin: 0; } }</style></head><body>

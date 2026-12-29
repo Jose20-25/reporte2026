@@ -255,6 +255,7 @@
     </main>
 
     <script type="module">
+        import { estiloFilial, identidadFilial, emblemaSVG, insigniaGrupo, colorGrupo } from './app.js';
         import { exigirSesion, normalizarReporte, ordenarReportes, esc, $, $$, fmtFecha, hoyISO, toast, abrirModal, confirmar, mensajeError, marcarConexion, registrarSW, ESTADOS, TIPOS_PERSONA, contarPersonas, ESTADOS_ORACION, reducirImagen, puedeEditar, fmtDinero, pintarIconos, EDADES, PRIORIDADES, DIFICULTADES, TIPOS_AYUDA, PAGO_GASTO, colorFilial } from './app.js';
         import { pdfReporte, enviarWhatsApp, asistenciaEquipo, conteo, detalleHTML, cargarFotosEn } from './informes.js';
         import { encolarAviso, procesarAvisos, textoAviso, avisosActivos } from './avisos.js';
@@ -271,6 +272,8 @@
         }
         if (esAdmin) $('#volverAdmin').classList.remove('oculto');
         $('#tGrupo').textContent = grupo.nombre;
+        document.querySelector('.barra-sup .marca').insertAdjacentHTML('beforeend', insigniaGrupo(config, grupoId, 30));
+        document.querySelector('.barra-sup .marca > div').style.order = '0';
         $('#tLider').textContent = `${grupo.lider}${esAdmin ? ' · viendo como administrador' : ''}`;
         document.title = `${grupo.nombre} · Reportes Misioneros`;
         $('#cargando').remove();
@@ -301,9 +304,9 @@
         const filialesActivas = config.filiales.filter(f => f.activa !== false);
         const filialCasa = filialesActivas.length === 1 ? filialesActivas[0] : null;
         $('#filiales').innerHTML = filialesActivas.map(f => `
-            <label class="filial-op" style="--fc:${esc(f.color)}"><input type="radio" name="filial" value="${esc(f.id)}" required>
+            <label class="filial-op" style="${estiloFilial(config, f)}"><input type="radio" name="filial" value="${esc(f.id)}" required>
                 <img src="${esc(f.logo || 'logo/Central.png')}" alt="" loading="lazy">
-                <b>${esc(f.mision)}</b><small>${esc(f.pastor ? 'Pastor: ' + f.pastor : f.descripcion || '')}</small></label>`).join('') || '<p class="vacio">No hay filiales activas. Avísale al administrador.</p>';
+                <b>${emblemaSVG(identidadFilial(config, f).emblema)}${esc(f.mision)}</b><small>${esc(f.pastor ? 'Pastor: ' + f.pastor : f.descripcion || '')}</small></label>`).join('') || '<p class="vacio">No hay filiales activas. Avísale al administrador.</p>';
 
         const miembros = [{ nombre: grupo.lider, rol: 'lider' }, ...grupo.auxiliares.map(a => ({ nombre: a.nombre, rol: 'auxiliar' }))];
         $('#listaPredicadores').innerHTML = miembros.map(m => `<option value="${esc(m.nombre)}">`).join('');
@@ -654,9 +657,9 @@
                 <div class="cifra-c"><b>${cp.acepto + cp.reconcilio + cp.bautismo}</b><span>Decisiones de fe</span></div>`;
             $('#listaRep').innerHTML = lista.length ? lista.map(r => {
                 const dd = Number(r.fecha.slice(8, 10));
-                return `<button class="rep" data-id="${esc(r.id)}" type="button" style="--fc:${esc(colorFilial(config, r.filialId))}">
+                return `<button class="rep" data-id="${esc(r.id)}" type="button" style="${estiloFilial(config, r.filialId)}">
                     <div class="dia"><b>${dd}</b><small>${esc(fmtFecha(r.fecha).split(' ')[1])}</small></div>
-                    <div><h4>${esc(r.mision)}</h4><div class="sub">${esc(r.tipo)}${r.personas.length ? ` · ${r.personas.length} ${r.personas.length === 1 ? 'nuevo' : 'nuevos'}` : ''}</div>
+                    <div><h4>${emblemaSVG(identidadFilial(config, r.filialId).emblema)}${esc(r.mision)}</h4><div class="sub">${esc(r.tipo)}${r.personas.length ? ` · ${r.personas.length} ${r.personas.length === 1 ? 'nuevo' : 'nuevos'}` : ''}</div>
                         <div class="chips-rep">${r.pendiente ? '<span class="chip pend">Pendiente de envío</span>' : r.revision ? '<span class="chip si">Revisado</span>' : '<span class="chip">Sin revisar</span>'}${r.revision?.comentario ? '<span class="chip">💬 Comentario</span>' : ''}${puedeEditar(r, perfil) && !esAdmin ? '<span class="chip perm">Se puede corregir</span>' : ''}</div></div>
                     <div class="cifra"><b>${r.total}</b><small>asistentes</small></div></button>`;
             }).join('') : `<div class="vacio"><b>Todavía no hay reportes</b>Cuando guardes tu primer reporte aparecerá aquí.</div>`;

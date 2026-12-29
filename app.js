@@ -41,7 +41,7 @@ export function normalizarConfig(c) {
         g.auxiliares = (Array.isArray(g.auxiliares) ? g.auxiliares : []).map(a => typeof a === 'string' ? { nombre: a } : { nombre: a.nombre || '' }).filter(a => a.nombre);
     });
     const filiales = (Array.isArray(c.filiales) && c.filiales.length ? c.filiales : base.filiales)
-        .map((f, i) => ({ pastor: '', descripcion: '', activa: true, firma: '', ...f, color: f.color || COLORES_FILIAL[i % COLORES_FILIAL.length], metaVisitas: Number(f.metaVisitas) || 0, metaAsistentes: Number(f.metaAsistentes) || 0 }));
+        .map((f, i) => ({ pastor: '', descripcion: '', activa: true, firma: '', emblema: '', patron: '', ...f, color: f.color || COLORES_FILIAL[i % COLORES_FILIAL.length], metaVisitas: Number(f.metaVisitas) || 0, metaAsistentes: Number(f.metaAsistentes) || 0 }));
     const fi = c.firmas || {};
     const firmas = { grupos: { ...(fi.grupos || {}) }, pastorEncargado: { nombre: '', img: '', ...(fi.pastorEncargado || {}) }, pastorGeneral: { nombre: '', img: '', ...(fi.pastorGeneral || {}) } };
     return { version: 2, ajustes: { ...base.ajustes, ...(c.ajustes || {}) }, avisos: { canal: '', ...(c.avisos || {}) }, firmas, grupos, filiales };
@@ -53,6 +53,62 @@ export const gruposOrdenados = config => Object.entries(config.grupos)
 
 // Completa los reportes antiguos (sin grupoId/filialId) y unifica tipos de datos.
 export const COLORES_FILIAL = ['#2E7D8C', '#C0702E', '#7A5BA6', '#B8476A', '#4F7A2A', '#3B5BA8'];
+// ---------------------------------------------------------------- Identidad de filiales y grupos
+// Cada filial tiene color, patrón de fondo, emblema (dibujo propio) y logo; cada grupo, su color e insignia.
+export const COLORES_GRUPO = ['#D99A12', '#D6457A', '#2F8FD0', '#5AA83A', '#E06A2C', '#8E6BD8'];
+export const EMBLEMAS = {
+    sauce: ['Árbol de sauce', '<path d="M12 21v-7"/><path d="M12 14c-1-3-1-6 0-9 1 3 1 6 0 9z"/><path d="M12 9c-3 0-6 2-7 7M12 9c3 0 6 2 7 7M12 11.5c-2 .5-3.5 2.5-4 6M12 11.5c2 .5 3.5 2.5 4 6"/>'],
+    pita: ['Planta de pita', '<path d="M12 21V8M12 21l-4-9M12 21l4-9M12 21l-7.5-5M12 21l7.5-5M12 21L9.5 4M12 21l2.5-17"/><path d="M4 21h16"/>'],
+    monte: ['Montaña y estrella', '<path d="M2.5 19.5l6-10 4 6 2.5-3.5 6.5 7.5z"/><circle cx="17" cy="6" r="2.2"/>'],
+    estrella: ['Estrella', '<path d="M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.6 6.6 19.5l1.2-6-4.5-4.2 6.1-.7z"/>'],
+    palma: ['Palmera', '<path d="M12 21c0-5 .5-9 2-12"/><path d="M14 9c-2-3-6-3-8-1M14 9c2-3 6-3 8 0M14 9c0-3-2-5-5-5M14 9c1-3 4-4 6-3"/><path d="M8 21h10"/>'],
+    rio: ['Río', '<path d="M3 8c3-2 6 2 9 0s6-2 9 0M3 13c3-2 6 2 9 0s6-2 9 0M3 18c3-2 6 2 9 0s6-2 9 0"/>'],
+    sol: ['Sol naciente', '<path d="M3 18h18"/><path d="M7 18a5 5 0 0 1 10 0"/><path d="M12 6v3M5.6 9.6l2 2M18.4 9.6l-2 2M2.5 14h2.5M19 14h2.5"/>'],
+    paloma: ['Paloma', '<path d="M3 13c4 0 6-3 8-6 1 3 3 4 6 4l4-2-2 4c-1 4-5 6-9 6-3 0-5-2-7-6z"/><circle cx="15.5" cy="10.5" r=".6"/>'],
+    biblia: ['Biblia', '<path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h11M12 7v5M9.5 9h5"/>'],
+    cruz: ['Cruz', '<path d="M12 3.5v17M7 8.5h10"/><path d="M12 1.8l8.2 4.7v9.5L12 20.7 3.8 16V6.5z" opacity=".55"/>']
+};
+export const PATRONES = { ondas: 'Ondas', diag: 'Líneas diagonales', puntos: 'Puntos', hex: 'Hexágonos', cuadros: 'Cuadrícula', zigzag: 'Zigzag' };
+const ORDEN_EMBLEMAS = ['sauce', 'pita', 'monte', 'estrella', 'palma', 'rio'];
+const ORDEN_PATRONES = ['ondas', 'diag', 'puntos', 'hex', 'cuadros', 'zigzag'];
+export const emblemaSVG = (k, s = 24, grosor = 1.7) => `<svg class="emblema" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${grosor}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${(EMBLEMAS[k] || EMBLEMAS.cruz)[1]}</svg>`;
+// Patrón como fondo CSS (SVG en línea), en el color pedido.
+export function patronURL(k, color, op = .35) {
+    const c = encodeURIComponent(color || '#56675E');
+    const t = {
+        hex: `<svg xmlns='http://www.w3.org/2000/svg' width='28' height='48' viewBox='0 0 28 48'><path d='M14 0l14 8v16l-14 8L0 24V8zM14 32v16' fill='none' stroke='${c}' stroke-opacity='${op}' stroke-width='1'/></svg>`,
+        ondas: `<svg xmlns='http://www.w3.org/2000/svg' width='40' height='16' viewBox='0 0 40 16'><path d='M0 8c5-6 15-6 20 0s15 6 20 0' fill='none' stroke='${c}' stroke-opacity='${op}' stroke-width='1.2'/></svg>`,
+        diag: `<svg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 14 14'><path d='M-2 16L16 -2' stroke='${c}' stroke-opacity='${op}' stroke-width='1.2'/></svg>`,
+        puntos: `<svg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 14 14'><circle cx='7' cy='7' r='1.5' fill='${c}' fill-opacity='${op}'/></svg>`,
+        cuadros: `<svg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 18 18'><path d='M18 0H0v18' fill='none' stroke='${c}' stroke-opacity='${op}' stroke-width='1'/></svg>`,
+        zigzag: `<svg xmlns='http://www.w3.org/2000/svg' width='24' height='12' viewBox='0 0 24 12'><path d='M0 9l6-6 6 6 6-6 6 6' fill='none' stroke='${c}' stroke-opacity='${op}' stroke-width='1.2'/></svg>`
+    }[PATRONES[k] ? k : 'ondas'];
+    return `url('data:image/svg+xml,${t.replace(/'/g, '%27').replace(/#/g, '%23')}')`;
+}
+// Datos de identidad de una filial (con valores por defecto según su lugar en la lista).
+export function identidadFilial(config, idOFilial) {
+    const f = typeof idOFilial === 'object' && idOFilial ? idOFilial : (config.filiales.find(x => x.id === idOFilial) || {});
+    const i = Math.max(0, config.filiales.indexOf(config.filiales.find(x => x.id === f.id)));
+    return { nombre: f.mision || '', color: f.color || COLORES_FILIAL[i % COLORES_FILIAL.length], emblema: EMBLEMAS[f.emblema] ? f.emblema : ORDEN_EMBLEMAS[i % ORDEN_EMBLEMAS.length],
+        patron: PATRONES[f.patron] ? f.patron : ORDEN_PATRONES[i % ORDEN_PATRONES.length], logo: f.logo || '' };
+}
+// Variables CSS de la filial para pintar tarjetas: --fc (color) y --pat (patrón).
+export function estiloFilial(config, idOFilial) {
+    const d = identidadFilial(config, idOFilial);
+    return `--fc:${d.color};--pat:${patronURL(d.patron, d.color, .5)}`;
+}
+export const numeroGrupo = g => (String(g?.nombre || '').match(/\d+/) || [String(g?.nombre || '?').trim().charAt(0).toUpperCase() || '?'])[0];
+export function colorGrupo(config, id) {
+    const g = config.grupos[id]; if (!g) return '#8a9a92';
+    if (g.color) return g.color;
+    const orden = gruposOrdenados(config).map(x => x.id);
+    return COLORES_GRUPO[Math.max(0, orden.indexOf(id)) % COLORES_GRUPO.length];
+}
+// Insignia hexagonal con el número del grupo, en el color del grupo.
+export function insigniaGrupo(config, id, s = 26) {
+    const g = config.grupos[id], c = colorGrupo(config, id), n = esc(numeroGrupo(g));
+    return `<svg class="insignia" width="${s}" height="${s}" viewBox="0 0 26 26" aria-hidden="true"><path d="M13 1.5l10 5.75v11.5L13 24.5 3 18.75V7.25z" fill="${c}" fill-opacity=".16" stroke="${c}" stroke-width="1.8"/><text x="13" y="17.2" text-anchor="middle" font-size="${n.length > 1 ? 9.5 : 12}" font-weight="700" font-family="Chakra Petch, Arial, sans-serif" fill="${c}">${n}</text></svg>`;
+}
 export const colorFilial = (config, id) => config.filiales.find(f => f.id === id)?.color || '#56675E';
 export const EDADES = { nino: 'Niño', joven: 'Joven', adulto: 'Adulto', mayor: 'Adulto mayor' };
 export const PRIORIDADES = { alta: 'Urgente', media: 'Importante', baja: 'Puede esperar' };
@@ -564,7 +620,7 @@ export function confirmar(titulo, texto, { boton = 'Confirmar', peligro = false,
 }
 
 // ---------------------------------------------------------------- Tema claro u oscuro
-const leerTema = () => { try { return localStorage.getItem('tema') || 'auto'; } catch { return 'auto'; } };
+const leerTema = () => { try { return localStorage.getItem('tema') || 'oscuro'; } catch { return 'oscuro'; } };
 const oscuroDelSistema = matchMedia('(prefers-color-scheme: dark)');
 export function aplicarTema() {
     const t = leerTema();

@@ -278,7 +278,7 @@
     </main>
 
     <script type="module">
-        import { exigirSesion, normalizarReporte, ordenarReportes, gruposOrdenados, esc, $, $$, fmtFecha, nombreMes, hoyISO, toast, abrirModal, confirmar, mensajeError, marcarConexion, registrarSW, ESTADOS, contarPersonas, ESTADOS_ORACION, fmtDinero, icono, pintarIconos, ESTADOS_SEGUIMIENTO, claveSeguimiento, TIPOS_PERSONA, PRIORIDADES, ESTADOS_NECESIDAD, colorFilial, COLORES_FILIAL } from './app.js';
+        import { exigirSesion, normalizarReporte, ordenarReportes, gruposOrdenados, esc, $, $$, fmtFecha, nombreMes, hoyISO, toast, abrirModal, confirmar, mensajeError, marcarConexion, registrarSW, ESTADOS, contarPersonas, ESTADOS_ORACION, fmtDinero, icono, pintarIconos, ESTADOS_SEGUIMIENTO, claveSeguimiento, TIPOS_PERSONA, PRIORIDADES, ESTADOS_NECESIDAD, colorFilial, COLORES_FILIAL, COLORES_GRUPO, EMBLEMAS, PATRONES, emblemaSVG, patronURL, identidadFilial, estiloFilial, insigniaGrupo, colorGrupo } from './app.js';
         import { pdfReporte, pdfConsolidado, pdfMensual, pdfAnual, pdfTrimestre, pdfFinanzas, pdfFicha, pdfReconocimiento, mejorGrupo, necesidadesDe, excel, enviarWhatsApp, asistenciaEquipo, conteo, detalleHTML, cargarFotosEn, cifrasDe } from './informes.js';
         import { CANALES, enviarAviso, avisosActivos } from './avisos.js';
         import { dibujarFirma, firmaDesdeArchivo } from './firmas.js';
@@ -382,12 +382,12 @@
                 const prox = reportes.filter(r => r.filialId === f.id && r.proximaFecha && r.proximaFecha >= hoy && !reportes.some(x => x.filialId === f.id && x.fecha >= r.proximaFecha))
                     .sort((x, y) => x.proximaFecha.localeCompare(y.proximaFecha))[0];
                 const cuando = dias === null ? 'Sin visitas en el último año' : dias === 0 ? 'Visitada hoy' : dias === 1 ? 'Visitada ayer' : `Hace ${dias} días`;
-                return `<li class="ruta-nodo ${est}"><span class="punto"><img src="${esc(f.logo || 'logo/Central.png')}" alt=""></span>
-                    <div class="ruta-txt"><b><i class="punto-color" style="--fc:${esc(f.color)}"></i>${esc(f.mision)}</b><span class="cuando">${cuando}</span>
+                return `<li class="ruta-nodo ${est}" style="${estiloFilial(config, f)}"><span class="punto"><img src="${esc(f.logo || 'logo/Central.png')}" alt=""></span>
+                    <div class="ruta-txt"><b>${emblemaSVG(identidadFilial(config, f).emblema)}${esc(f.mision)}</b><span class="cuando">${cuando}</span>
                     ${ult ? `<small>${esc(nombreGrupo(ult.grupoId))} · ${esc(fmtFecha(ult.fecha))}</small>` : ''}
                     ${prox ? `<small class="prox">Próxima: ${esc(fmtFecha(prox.proximaFecha))}</small>` : ''}</div></li>`;
             };
-            $('#ruta').innerHTML = `<li class="ruta-nodo central"><span class="punto"><img src="logo/Central.png" alt=""></span><div class="ruta-txt"><b>Iglesia Central</b><span class="cuando">Salen los grupos</span></div></li>` + activas.map(nodo).join('');
+            $('#ruta').innerHTML = `<li class="ruta-nodo central" style="--fc:#3EE6A0"><span class="punto"><img src="logo/Central.png" alt=""></span><div class="ruta-txt"><b>Iglesia Central</b><span class="cuando">Salen los grupos</span></div></li>` + activas.map(nodo).join('');
         }
         function pintarResumen() {
             const meses = ultimosMeses(Number($('#rangoMeses').value));
@@ -448,8 +448,8 @@
         const chipEstado = r => r.pendiente ? '<span class="chip pend">Enviándose</span>' : r.revision ? '<span class="chip si">Revisado</span>' : '<span class="chip">Sin revisar</span>';
         const tarjetaRep = r => {
             const dd = Number(r.fecha.slice(8, 10));
-            return `<button class="rep" data-id="${esc(r.id)}" type="button" style="--fc:${esc(colorFilial(config, r.filialId))}"><div class="dia"><b>${dd}</b><small>${esc(fmtFecha(r.fecha).split(' ')[1])}</small></div>
-                <div><h4>${esc(r.mision)}</h4><div class="sub">${esc(nombreGrupo(r.grupoId) || r.grupo)} · ${esc(r.lider)} · ${esc(r.tipo)}</div><div class="chips-rep">${chipEstado(r)}${r.personas.length ? `<span class="chip">${plural(r.personas.length, 'nuevo', 'nuevos')}</span>` : ''}</div></div>
+            return `<button class="rep" data-id="${esc(r.id)}" type="button" style="${estiloFilial(config, r.filialId)}"><div class="dia"><b>${dd}</b><small>${esc(fmtFecha(r.fecha).split(' ')[1])}</small></div>
+                <div><h4>${emblemaSVG(identidadFilial(config, r.filialId).emblema)}${esc(r.mision)}</h4><div class="sub">${config.grupos[r.grupoId] ? insigniaGrupo(config, r.grupoId, 20) : ''}${esc(nombreGrupo(r.grupoId) || r.grupo)} · ${esc(r.lider)} · ${esc(r.tipo)}</div><div class="chips-rep">${chipEstado(r)}${r.personas.length ? `<span class="chip">${plural(r.personas.length, 'nuevo', 'nuevos')}</span>` : ''}</div></div>
                 <div class="cifra"><b>${r.total}</b><small>asistentes</small></div></button>`;
         };
         ['#ultimos', '#tarjetasRep'].forEach(sel => $(sel).addEventListener('click', e => { const b = e.target.closest('.rep'); if (b) verDetalle(b.dataset.id); }));
@@ -488,7 +488,7 @@
                 return `<tr data-id="${esc(r.id)}" style="cursor:pointer">
                     <td>${esc(fmtFecha(r.fecha))}</td>
                     <td>${esc(nombreGrupo(r.grupoId) || r.grupo)}<div class="muted pequeno">${esc(r.lider)}</div></td>
-                    <td>${esc(r.mision)}</td><td>${esc(r.tipo)}</td>
+                    <td><span class="fil-app" style="${estiloFilial(config, r.filialId)}">${emblemaSVG(identidadFilial(config, r.filialId).emblema, 16)}${esc(r.mision)}</span></td><td>${esc(r.tipo)}</td>
                     <td class="num"><b>${r.total}</b></td><td class="num">${r.personas.length}</td><td class="num">${esc(fmtDinero(r.ofrenda))}</td>
                     <td class="num">${c.asistio}/${r.equipo.length}</td><td>${chipEstado(r)}</td>
                     <td class="acciones"><button class="btn btn-sec btn-chico" data-pdf="${esc(r.id)}">PDF</button></td></tr>`;
@@ -744,8 +744,8 @@
             const metaV = f.metaVisitas ? `<div class="meta-fila"><div class="meta-txt"><span>Visitas este mes</span><b>${mes.length} de ${f.metaVisitas}</b></div><div class="meta-barra"><i style="width:${Math.min(100, 100 * mes.length / f.metaVisitas)}%;background:${esc(f.color)}"></i></div></div>` : '';
             const prom = mes.length ? Math.round(mes.reduce((s, r) => s + r.total, 0) / mes.length) : 0;
             const metaA = f.metaAsistentes ? `<div class="meta-fila"><div class="meta-txt"><span>Asistentes por visita este mes</span><b>${prom} de ${f.metaAsistentes}</b></div><div class="meta-barra"><i style="width:${Math.min(100, 100 * prom / f.metaAsistentes)}%;background:${esc(f.color)}"></i></div></div>` : '';
-            return `<div class="ficha-filial" style="--fc:${esc(f.color)}">
-                <div class="ficha-cab"><img src="${esc(f.logo || 'logo/Central.png')}" alt=""><div><h2>${esc(f.mision)}</h2><p>${f.pastor ? 'Pastor encargado: ' + esc(f.pastor) : 'Sin pastor encargado'}${prox ? ` · Próxima visita: <b>${esc(fmtFecha(prox.proximaFecha, true))}</b>` : ''}</p></div></div>
+            return `<div class="ficha-filial" style="${estiloFilial(config, f)}">
+                <div class="filial-banda"><img src="${esc(f.logo || 'logo/Central.png')}" alt=""><div><h2>${emblemaSVG(identidadFilial(config, f).emblema, 24)}${esc(f.mision)}</h2><p>${f.pastor ? 'Pastor encargado: ' + esc(f.pastor) : 'Sin pastor encargado'}${prox ? ` · Próxima visita: <b>${esc(fmtFecha(prox.proximaFecha, true))}</b>` : ''}</p></div></div>
                 <div class="historia-cifras"><div class="principal"><b>${A.n}</b><span>visitas en 12 meses</span><small>${A.total} personas alcanzadas</small></div><div><b>${A.n ? Math.round(A.total / A.n) : 0}</b><span>asistentes por visita</span></div><div><b>${A.nuevos}</b><span>personas nuevas</span></div><div><b>${A.decisiones}</b><span>decisiones</span></div></div>
                 ${metaV || metaA ? `<h4>Metas</h4>${metaV}${metaA}` : ''}
                 <h4>Asistentes por mes</h4>
@@ -885,7 +885,7 @@
         }
         function pintarGrupos() {
             $('#listaGrupos').innerHTML = gruposOrdenados(config).map(g => `<div class="tarjeta">
-                <div class="cab"><span class="emoji">${esc(g.emoji || '👥')}</span><div><h3>${esc(g.nombre)}</h3><p>${esc(g.lider)}</p></div></div>
+                <div class="cab">${insigniaGrupo(config, g.id, 52)}<div><h3>${esc(g.nombre)}</h3><p>${esc(g.lider)}</p></div></div>
                 <p class="pequeno muted">Origen del grupo: <b>${esc(g.origen || 'Iglesia Central')}</b></p>
                 <p class="nombres">${g.auxiliares.length} integrantes: ${esc(g.auxiliares.map(a => a.nombre).join(', '))}</p>
                 <p class="pequeno muted">${reportes.filter(r => r.grupoId === g.id).length} reportes</p>
@@ -901,6 +901,7 @@
                     <div class="rejilla c2"><label class="campo"><span>Nombre del grupo</span><input name="nombre" required maxlength="60" value="${esc(g.nombre)}"></label>
                     <label class="campo"><span>Emoji</span><input name="emoji" maxlength="8" value="${esc(g.emoji || '')}"></label></div>
                     <label class="campo"><span>Encargado del grupo</span><input name="lider" required maxlength="80" value="${esc(g.lider)}"></label>
+                    <div class="campo"><span>Color del grupo</span><div class="colores">${[...new Set([...COLORES_GRUPO, g.color || (id ? colorGrupo(config, id) : COLORES_GRUPO[Object.keys(config.grupos).length % COLORES_GRUPO.length])])].map(c => `<label><input type="radio" name="color" value="${c}"${c === (g.color || (id ? colorGrupo(config, id) : COLORES_GRUPO[Object.keys(config.grupos).length % COLORES_GRUPO.length])) ? ' checked' : ''}><span style="background:${c}" aria-label="${c}"></span></label>`).join('')}</div><small>Es el toque del grupo: su insignia con el número sale en las tarjetas y en el encabezado de cada informe.</small></div>
                     <label class="campo"><span>Meta: visitas al mes</span><input name="metaVisitas" type="number" min="0" max="31" inputmode="numeric" value="${g.metaVisitas || ''}" placeholder="Ej: 2"><small>Cuántas visitas se espera que haga el grupo cada mes. Aparece en el Resumen.</small></label>
                     <label class="campo"><span>Origen del grupo</span><input name="origen" maxlength="60" value="${esc(g.origen || 'Iglesia Central')}"><small>La iglesia de donde sale el grupo a visitar las filiales.</small></label>
                     <label class="campo"><span>Integrantes</span><textarea name="aux" rows="9" placeholder="Un nombre por línea">${esc(g.auxiliares.map(a => a.nombre).join('\n'))}</textarea><small>Un nombre por línea. Los reportes ya guardados no cambian.</small></label>
@@ -920,17 +921,33 @@
                 const f = new FormData(e.target);
                 if (!f.get('nombre').trim() || !f.get('lider').trim()) { $('#eGrupo', dlg).textContent = 'Escribe el nombre del grupo y su encargado.'; return; }
                 const nuevoId = id || (f.get('nombre').toLowerCase().normalize('NFD').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'grupo') + '-' + Date.now().toString(36).slice(-4);
-                config.grupos[nuevoId] = { ...g, nombre: f.get('nombre').trim(), emoji: f.get('emoji').trim(), lider: f.get('lider').trim(), origen: f.get('origen').trim() || 'Iglesia Central', metaVisitas: Math.max(0, parseInt(f.get('metaVisitas')) || 0),
+                config.grupos[nuevoId] = { ...g, nombre: f.get('nombre').trim(), emoji: f.get('emoji').trim(), lider: f.get('lider').trim(), origen: f.get('origen').trim() || 'Iglesia Central', color: f.get('color') || g.color || '', metaVisitas: Math.max(0, parseInt(f.get('metaVisitas')) || 0),
                     auxiliares: f.get('aux').split('\n').map(s => s.trim()).filter(Boolean).map(nombre => ({ nombre })) };
                 if (await guardarConfig(id ? 'Grupo actualizado.' : 'Grupo creado. Ahora crea su usuario en la pestaña Usuarios.')) dlg.close();
             });
         }
 
         // ---------------- Filiales
+        // Logo subido: se reduce a 240 px y se guarda dentro de la configuración.
+        function logoDesdeArchivo(archivo) {
+            return new Promise((ok, mal) => {
+                if (!archivo.type.startsWith('image/')) return mal(new Error('Elige una imagen (PNG o JPG).'));
+                const img = new Image(), url = URL.createObjectURL(archivo);
+                img.onload = () => {
+                    const t = 240, k = Math.min(1, t / Math.max(img.width, img.height)), c = document.createElement('canvas');
+                    c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+                    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url);
+                    const png = c.toDataURL('image/png'), jpg = c.toDataURL('image/jpeg', .85);
+                    ok(png.length < 90000 ? png : jpg);
+                };
+                img.onerror = () => { URL.revokeObjectURL(url); mal(new Error('No se pudo leer la imagen.')); };
+                img.src = url;
+            });
+        }
         const LOGOS = ['logo/Central.png', 'logo/El Sauce.png', 'logo/El Pital.png', 'logo/La Tekera.png'];
         function pintarFiliales() {
-            $('#listaFiliales').innerHTML = config.filiales.map((f, i) => `<div class="tarjeta tarjeta-filial${f.activa === false ? ' inactiva' : ''}" style="--fc:${esc(f.color)}">
-                <div class="cab"><img src="${esc(f.logo || 'logo/Central.png')}" alt=""><div><h3>${esc(f.emoji || '')} ${esc(f.mision)}</h3><p>${f.pastor ? 'Pastor encargado: ' + esc(f.pastor) : 'Sin pastor encargado'}</p></div></div>
+            $('#listaFiliales').innerHTML = config.filiales.map((f, i) => `<div class="tarjeta tarjeta-filial${f.activa === false ? ' inactiva' : ''}" style="${estiloFilial(config, f)}">
+                <div class="filial-banda"><img src="${esc(f.logo || 'logo/Central.png')}" alt=""><div><h3>${emblemaSVG(identidadFilial(config, f).emblema, 22)}${esc(f.mision)}</h3><p>${f.pastor ? 'Pastor encargado: ' + esc(f.pastor) : 'Sin pastor encargado'}</p></div></div>
                 <p class="nombres">${esc(f.descripcion || '')}</p>
                 <p class="pequeno muted">${f.activa === false ? 'Oculta para nuevos reportes · ' : ''}${reportes.filter(r => r.filialId === f.id).length} visitas · ${f.firma ? 'Firma del pastor guardada ✓' : 'Sin firma del pastor'}</p>
                 ${(() => { const p = necesidadesDe(reportes.filter(r => r.filialId === f.id)).filter(n => n.estado !== 'resuelta').length; const m = [f.metaVisitas && `${f.metaVisitas} visitas al mes`, f.metaAsistentes && `${f.metaAsistentes} asistentes por visita`].filter(Boolean); return `<p class="pequeno">${p ? `<span class="chip pend">${plural(p, 'necesidad pendiente', 'necesidades pendientes')}</span> ` : ''}${m.length ? 'Meta: ' + esc(m.join(' y ')) : '<span class="muted">Sin metas</span>'}</p>`; })()}
@@ -949,8 +966,13 @@
                         <div class="firma-vista" id="filFirmaVista"></div>
                         <div class="firma-botones" style="margin-top:8px"><button type="button" class="btn btn-sec" id="filFirmar">Firmar aquí</button><button type="button" class="btn btn-sec" id="filSubir">Subir foto</button><button type="button" class="btn-enlace" id="filQuitar">Quitar</button></div>
                         <small>Sale impresa en el informe de cada visita a esta filial.</small><input type="file" id="filArchivo" accept="image/*" hidden></div>
-                    <div class="rejilla c2"><label class="campo"><span>Logo</span><select name="logo">${[...new Set([...LOGOS, f.logo])].map(l => `<option value="${esc(l)}"${l === f.logo ? ' selected' : ''}>${esc(l.replace('logo/', '').replace('.png', ''))}</option>`).join('')}</select></label>
-                    <label class="campo"><span>Emoji</span><input name="emoji" maxlength="8" value="${esc(f.emoji || '')}"></label></div>
+                    <div class="campo"><span>Logo de la filial</span>
+                        <div class="logo-fila"><img id="filLogoVista" src="${esc(f.logo || 'logo/Central.png')}" alt="Logo actual">
+                        <select name="logoSel" class="input" style="width:auto;flex:1">${[...new Set([...LOGOS, ...(f.logo && !f.logo.startsWith('data:') ? [f.logo] : [])])].map(l => `<option value="${esc(l)}"${l === f.logo ? ' selected' : ''}>${esc(l.replace('logo/', '').replace('.png', ''))}</option>`).join('')}${f.logo && f.logo.startsWith('data:') ? '<option value="propio" selected>Logo subido</option>' : ''}</select>
+                        <button type="button" class="btn btn-sec" id="filLogoSubir">Subir logo</button></div>
+                        <small>Sale en la tarjeta de la filial, en la ruta de la misión y en el encabezado de sus informes.</small><input type="file" id="filLogoArchivo" accept="image/*" hidden></div>
+                    <div class="campo"><span>Emblema</span><div class="selector-emblema">${Object.entries(EMBLEMAS).map(([k, [t]]) => `<label title="${esc(t)}"><input type="radio" name="emblema" value="${k}"${k === identidadFilial(config, f).emblema ? ' checked' : ''}><span aria-label="${esc(t)}">${emblemaSVG(k, 26)}</span></label>`).join('')}</div><small>Un dibujo propio de la filial, junto a su nombre en todo el sistema.</small></div>
+                    <div class="campo"><span>Patrón de fondo</span><div class="selector-emblema" id="filPatrones">${Object.entries(PATRONES).map(([k, t]) => `<label title="${esc(t)}"><input type="radio" name="patron" value="${k}"${k === identidadFilial(config, f).patron ? ' checked' : ''}><span class="pat" data-pat="${k}" aria-label="${esc(t)}"></span></label>`).join('')}</div><small>La textura que distingue a la filial en tarjetas e informes.</small></div>
                     <label class="campo"><span>Descripción</span><textarea name="descripcion" rows="3" maxlength="240">${esc(f.descripcion)}</textarea></label>
                     <div class="campo"><span>Color de la filial</span><div class="colores">${[...new Set([...COLORES_FILIAL, f.color || COLORES_FILIAL[0]])].map(c => `<label><input type="radio" name="color" value="${c}"${c === (f.color || COLORES_FILIAL[config.filiales.length % COLORES_FILIAL.length]) ? ' checked' : ''}><span style="background:${c}" aria-label="${c}"></span></label>`).join('')}</div><small>Se usa en las gráficas, el calendario, el mapa y la banda del informe.</small></div>
                     <div class="rejilla c2"><label class="campo"><span>Meta: visitas al mes</span><input name="metaVisitas" type="number" min="0" max="31" inputmode="numeric" value="${f.metaVisitas || ''}" placeholder="Ej: 2"></label>
@@ -959,7 +981,22 @@
                     <p class="error" id="eFil"></p></form>`,
                 acciones: [{ texto: 'Cancelar', onClick: d => d.close() }, { texto: 'Guardar', clase: 'btn-pri', submit: true, form: 'fFil' }]
             });
-            let firma = f.firma || '';
+            let firma = f.firma || '', logo = f.logo || 'logo/Central.png';
+            const pintarIdentidad = () => {
+                const col = $('input[name=color]:checked', dlg)?.value || identidadFilial(config, f).color;
+                $('#fFil', dlg).style.setProperty('--fc', col);
+                $$('#filPatrones [data-pat]', dlg).forEach(sp => { sp.style.backgroundImage = patronURL(sp.dataset.pat, col, .9); });
+            };
+            pintarIdentidad();
+            $('#fFil', dlg).addEventListener('change', e => { if (e.target.name === 'color') pintarIdentidad(); if (e.target.name === 'logoSel' && e.target.value !== 'propio') { logo = e.target.value; $('#filLogoVista', dlg).src = logo; } });
+            $('#filLogoSubir', dlg).addEventListener('click', () => { $('#filLogoArchivo', dlg).value = ''; $('#filLogoArchivo', dlg).click(); });
+            $('#filLogoArchivo', dlg).addEventListener('change', async e => {
+                const a = e.target.files[0]; if (!a) return;
+                try {
+                    logo = await logoDesdeArchivo(a); $('#filLogoVista', dlg).src = logo;
+                    const sel = $('select[name=logoSel]', dlg); if (![...sel.options].some(o => o.value === 'propio')) sel.add(new Option('Logo subido', 'propio')); sel.value = 'propio';
+                } catch (ex) { toast(ex.message, 'error'); }
+            });
             const verFirma = () => {
                 $('#filFirmaVista', dlg).innerHTML = firma ? `<img src="${firma}" alt="Firma guardada">` : '<span class="muted pequeno">Sin firma</span>';
                 $('#filQuitar', dlg).hidden = !firma;
@@ -977,7 +1014,7 @@
                 const d = new FormData(e.target);
                 const nombre = d.get('mision').trim();
                 if (!nombre) { $('#eFil', dlg).textContent = 'Escribe el nombre de la filial.'; return; }
-                const datos = { ...f, mision: nombre, pastor: d.get('pastor').trim(), logo: d.get('logo'), emoji: d.get('emoji').trim(), descripcion: d.get('descripcion').trim(), activa: d.get('activa') === 'on', firma,
+                const datos = { ...f, mision: nombre, pastor: d.get('pastor').trim(), logo, emblema: d.get('emblema') || '', patron: d.get('patron') || '', descripcion: d.get('descripcion').trim(), activa: d.get('activa') === 'on', firma,
                     color: d.get('color') || f.color, metaVisitas: Math.max(0, parseInt(d.get('metaVisitas')) || 0), metaAsistentes: Math.max(0, parseInt(d.get('metaAsistentes')) || 0) };
                 if (i >= 0) config.filiales[i] = datos;
                 else config.filiales.push({ ...datos, id: nombre.toLowerCase().normalize('NFD').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') + '-' + Date.now().toString(36).slice(-4) });
